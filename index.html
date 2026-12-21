@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daybreak</title>
+<meta name="description" content="Daybreak is a personal morning goals app. Each morning you write five goals, mark them done during the day and check in each evening. It has a monthly progress calendar, awards and medals, plan-ahead for two months, sleep techniques and a passcode-protected page for five life values. The look changes with the time of day, from sunrise to moonlight. Available in Russian, English, Chinese, French and Hindi.">
+<style>
+:root{
+  /* Layout: one phone-width column, five tabs on a bottom bar, sky changes with the hour */
+  --night:#12142f; --night2:#0b0c20;
+  --card:rgba(255,255,255,.08); --card2:rgba(255,255,255,.13); --line:rgba(255,255,255,.14);
+  --text:#fff; --dim:rgba(255,255,255,.62); --faint:rgba(255,255,255,.38);
+  --gold:#ffc747;
+  --accent:#ffba38; --accent-top:#ffe694; --accent-deep:#ff8f52; --ink:#5c3319;
+  --sky1:#6694db; --sky2:#f7b8b8; --sky3:#ffde9e; --hill:#3d5c94; --glow:#ffd980;
+  --stars:0;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--text);
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Noto Sans SC","Noto Sans Devanagari",sans-serif;
+  padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px));
+  overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(900px 420px at 50% -120px,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p{margin:0}
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.f{fill:currentColor;stroke:none}
+
+#app{position:relative;z-index:1;max-width:520px;margin:0 auto;min-height:100%;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+.page{display:none;padding:0 max(16px,env(safe-area-inset-left,0px)) 16px max(16px,env(safe-area-inset-right,0px));animation:fade .35s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.stack{display:flex;flex-direction:column;gap:14px;padding-top:16px}
+
+/* bottom bar */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,var(--night2) 55%,transparent)}
+nav .navbar{display:flex;width:100%;max-width:496px;background:rgba(30,32,64,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:26px;padding:6px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;border-radius:20px;color:var(--faint);font-size:11px;transition:.25s}
+nav button svg{font-size:22px}
+nav button.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+
+/* sky header */
+.sky{position:relative;height:196px;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+  background:linear-gradient(180deg,var(--sky1),var(--sky2) 62%,var(--sky3));overflow:hidden;
+  border-radius:0 0 30px 30px}
+.sky .stars{position:absolute;inset:0;opacity:var(--stars);transition:opacity 1.6s}
+.sky .stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff}
+.sky .orb{position:absolute;right:34px;top:34px;width:54px;height:54px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,var(--accent-top),var(--accent));
+  box-shadow:0 0 44px 16px color-mix(in srgb,var(--glow) 55%,transparent)}
+.sky.moon .orb{background:transparent;box-shadow:inset -16px 6px 0 0 #f4ecc9,0 0 40px 10px color-mix(in srgb,var(--glow) 40%,transparent);
+  width:50px;height:50px;transform:rotate(-18deg)}
+.sky svg.hills{position:absolute;left:0;bottom:-1px;width:100%;height:84px;fill:var(--hill)}
+.sky .txt{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:30px;right:90px}
+.sky .txt small{display:block;font-size:13px;opacity:.85;font-weight:500;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.sky .txt b{display:block;font-size:26px;line-height:1.1;margin-top:3px;font-weight:700;text-shadow:0 1px 10px rgba(0,0,0,.3)}
+.sky .streak{position:absolute;left:max(18px,env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:6px;
+  padding:6px 12px 6px 10px;border-radius:99px;background:rgba(10,12,32,.34);font-weight:600;font-size:15px}
+.sky .streak svg{color:var(--accent)}
+.sky.plain{height:150px}
+
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px}
+.titlerow h2{font-size:22px;font-weight:700}
+.iconbtn{width:42px;height:42px;border-radius:14px;background:var(--card);display:grid;place-items:center;font-size:21px;color:var(--accent)}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.dim{color:var(--dim)} .faint{color:var(--faint)}
+.small{font-size:13px}
+
+/* goals */
+.goal{display:flex;gap:10px;align-items:stretch}
+.goal .field{flex:1;min-width:0;background:var(--card);border-radius:20px;display:flex;align-items:center;padding:0 16px;transition:.25s}
+.goal .field:focus-within{background:var(--card2);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
+.goal input{width:100%;background:none;border:0;outline:0;padding:20px 0;font-size:17px}
+.goal.done input{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--faint)}
+.goal input::placeholder{color:var(--faint)}
+.mark{flex:none;width:58px;border-radius:20px;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--dim);transition:.25s}
+.mark span{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.mark:disabled{opacity:.4}
+.mark.on{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink)}
+.mark.on span{border:0;background:rgba(255,255,255,.35);font-size:20px}
+.mark:active:not(:disabled){transform:scale(.94)}
+
+.eve{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eve .l{min-width:0}.eve b{font-size:16px}
+.eve input[type=time]{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink);font-weight:700;font-size:20px;border:0;border-radius:16px;padding:10px 12px;color-scheme:light}
+.banner{border-radius:20px;padding:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 28%,transparent),color-mix(in srgb,var(--accent-deep) 22%,transparent));border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* progress */
+.month{display:flex;align-items:center;justify-content:space-between;padding-top:4px}
+.month h2{font-size:22px;font-weight:700;text-transform:capitalize}
+.month .iconbtn{width:38px;height:38px;font-size:18px}
+.month .iconbtn:disabled{opacity:.3}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wd{text-align:center;font-size:12px;color:var(--faint);padding-bottom:2px}
+.cell{aspect-ratio:1;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:15px;font-weight:600;color:var(--dim);position:relative}
+.cell.has{color:var(--text)}
+.cell.full{color:var(--ink)}
+.cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.sel{outline:2px solid #fff;outline-offset:1px}
+.cell.blank{background:none}
+.cell.plan::after{content:"";position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.cell.off{opacity:.3;pointer-events:none}
+.legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:12px;color:var(--faint)}
+.legend i{width:14px;height:14px;border-radius:5px;display:block}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border-radius:18px;padding:14px}
+.stat b{display:block;font-size:26px;font-weight:700;margin-top:4px}
+.stat span{font-size:13px;color:var(--dim)}
+.stat.gold b{color:var(--gold)} .stat.gold{background:linear-gradient(160deg,rgba(255,199,71,.22),rgba(255,160,60,.10));border:1px solid rgba(255,199,71,.35)}
+.daylist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.daylist div{display:flex;align-items:center;gap:10px;font-size:15px}
+.daylist svg{color:var(--faint);font-size:18px}
+.daylist .d svg{color:var(--accent)}
+h3.sec{font-size:18px;font-weight:700}
+
+/* profile */
+.hero{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding-top:22px}
+.avatar{width:104px;height:104px;border-radius:50%;background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink);display:grid;place-items:center;font-size:44px;font-weight:700;overflow:hidden;box-shadow:0 0 36px color-mix(in srgb,var(--accent) 45%,transparent);position:relative;cursor:pointer}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.lvl{font-size:13px;font-weight:600;color:var(--ink);background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));border-radius:99px;padding:4px 12px}
+.bar{height:8px;border-radius:9px;background:var(--card2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent-top),var(--accent-deep));transition:width .5s}
+.link{color:var(--accent);font-size:14px;font-weight:600}
+.awards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.award{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;opacity:.55}
+.award.on{opacity:1;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 22%,transparent),var(--card))}
+.award .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--card2);color:var(--faint)}
+.award.on .ic{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink)}
+.award b{font-size:15px}.award p{font-size:12.5px;color:var(--dim)}
+.medalbig{display:flex;gap:14px;align-items:center}
+.medal{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:34px;flex:none;border:2px dashed var(--line);color:var(--faint)}
+.medal.on{border:0;background:radial-gradient(circle at 35% 30%,#fff3b8,var(--gold) 55%,#d98a1c);color:#6a3d06;box-shadow:0 0 30px rgba(255,199,71,.45)}
+.medals9{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:14px;margin-top:16px}
+.medals9 i{aspect-ratio:1;border-radius:50%;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--faint);font-size:20px;font-style:normal}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.row2:first-of-type{border-top:0}
+.fld{width:100%;background:var(--card);border:0;border-radius:14px;padding:12px 14px;outline:0;font-size:16px}
+select.fld{appearance:none;-webkit-appearance:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border-radius:99px;background:var(--card);font-size:14px;color:var(--dim)}
+.chip.on{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink);font-weight:600}
+.langrow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid var(--line);width:100%;text-align:left;font-size:17px}
+.langrow:first-child{border-top:0}
+.langrow svg{color:var(--accent);font-size:20px}
+
+/* sleep */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 22px}
+.empty .ic{font-size:40px;color:var(--accent)}
+
+/* values */
+.vrow{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:20px;padding:10px 10px 10px 12px}
+.vnum{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);display:grid;place-items:center;font-weight:700;color:var(--accent)}
+.vrow textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;font:inherit;font-size:17px;color:var(--text);padding:8px 0;line-height:1.3;overflow:hidden}
+.vrow textarea::placeholder{color:var(--faint)}
+.count{flex:none;display:flex;align-items:center;gap:6px;border-radius:99px;padding:8px 12px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-weight:700;font-size:15px}
+.count:disabled{opacity:.3}
+.pin{display:flex;flex-direction:column;align-items:center;gap:20px;padding-top:44px;text-align:center}
+.pin .dots{display:flex;gap:16px;height:18px}
+.pin .dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--faint);transition:.15s}
+.pin .dots i.on{background:var(--accent);border-color:var(--accent)}
+.pin .dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.keys button{height:72px;border-radius:50%;background:var(--card);font-size:26px;font-weight:600}
+.keys button:active{background:var(--card2)}
+.keys .nop{visibility:hidden}
+.err{color:#ff8f8f;font-size:14px;min-height:20px}
+.pbtn{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink);font-weight:700;border-radius:16px;padding:14px 22px;font-size:17px}
+.deed{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:12px 12px 12px 14px}
+.deed p{flex:1;min-width:0;overflow-wrap:anywhere}
+.deed button{color:var(--faint);font-size:13px}
+.addrow{display:flex;gap:10px}
+.addrow input{flex:1;min-width:0;background:var(--card);border:0;border-radius:16px;padding:14px 16px;outline:0;font-size:16px}
+details{background:var(--card);border-radius:16px;padding:14px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details ol{margin:10px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+details small{color:var(--dim)}
+.back{display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600;padding-top:16px}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,6,18,.6)}
+.sheet{width:100%;max-width:520px;max-height:92%;overflow:auto;background:var(--night);border-radius:26px 26px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-bottom:0;animation:up .3s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet .grab{width:38px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.dlg{align-items:center}
+.dlg .box{width:min(340px,88%);background:#1c1f45;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.dlg .box button{border-radius:14px;padding:13px;background:var(--card2);font-weight:600}
+.fs{position:fixed;inset:0;z-index:300;background:var(--night);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.fs h1{font-size:30px}
+.fs input.fld{max-width:340px;text-align:center;font-size:19px;padding:15px}
+.fs .langs{width:100%;max-width:340px;background:var(--card);border-radius:20px;padding:4px 18px}
+.gates{position:fixed;inset:0;z-index:400;pointer-events:none}
+.gates .h{position:absolute;top:0;bottom:0;width:50.2%;background:var(--night);transition:transform 1.5s cubic-bezier(.7,0,.3,1)}
+.gates .l{left:0}.gates .r{right:0}
+.gates.open .l{transform:translateX(-101%)}.gates.open .r{transform:translateX(101%)}
+.gates .dot{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--accent-top);box-shadow:0 0 22px 6px color-mix(in srgb,var(--accent) 60%,transparent);opacity:0;transition:opacity 1s}
+.gates .cut{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(var(--accent-top),var(--accent-top));transform:scaleY(0);transition:transform .6s ease-in-out;box-shadow:0 0 14px 2px color-mix(in srgb,var(--accent) 60%,transparent)}
+.gates.show .dot{opacity:1}.gates.cutting .cut{transform:scaleY(1)}
+.gates.open .dot,.gates.open .cut{opacity:0;transition:opacity .4s}
+.gates .hi{position:absolute;left:0;right:0;top:calc(50% + 34px);text-align:center;font-size:26px;font-weight:700;opacity:0;transition:opacity 1s;padding:0 20px}
+.gates.show .hi{opacity:1}.gates.cutting .hi,.gates.open .hi{opacity:0;transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.gates .h{transition-duration:.01s}}
+</style>
+</head><body>
+
+<div id="app">
+  <section class="page" id="p0"></section>
+  <section class="page" id="p1"></section>
+  <section class="page" id="p2"></section>
+  <section class="page" id="p3"></section>
+  <section class="page" id="p4"></section>
+</div>
+<nav><div class="navbar" id="nav"></div></nav>
+<div id="layer"></div>
+
+<script>
+const I18N = {"Chapter %d": ["Период %d", "第 %d 阶段", "Période %d", "दौर %d"], "Delete": ["Удалить", "删除", "Supprimer", "हटाएँ"], "Deeds that confirm it: %d": ["Дел, подтверждающих ценность: %d", "印证它的行动：%d", "Actions qui la confirment : %d", "इसकी पुष्टि करने वाले कार्य: %d"], "Write down the good you did for this value.": ["Запиши, что хорошего ты сделал ради этой ценности.", "记下你为这个价值观做的好事。", "Note le bien que tu as fait pour cette valeur.", "इस मूल्य के लिए आपने जो अच्छा किया, उसे लिखें।"], "What good did you do?": ["Что хорошего ты сделал?", "你做了什么好事？", "Qu’as-tu fait de bien ?", "आपने क्या अच्छा किया?"], "Add": ["Добавить", "添加", "Ajouter", "जोड़ें"], "Good deeds": ["Хорошие дела", "好事", "Bonnes actions", "अच्छे कार्य"], "Your current values and deeds are saved in the history. The counters start again.": ["Текущие ценности и дела сохранятся в истории, а счётчики начнутся заново.", "当前的价值观和行动会存入历史记录，计数将重新开始。", "Tes valeurs et actions actuelles seront gardées dans l’historique, et les compteurs repartiront de zéro.", "आपके मौजूदा मूल्य और कार्य इतिहास में सहेजे जाएँगे, और गिनती फिर से शुरू होगी।"], "Face ID is off for Daybreak. Allow it in Settings → Daybreak, or use your passcode.": ["Face ID выключен для Daybreak. Разреши его в Настройки → Daybreak или используй код-пароль.", "Daybreak 的面容 ID 已关闭。请在“设置”→ Daybreak 中允许，或使用密码。", "Face ID est désactivé pour Daybreak. Autorise-le dans Réglages → Daybreak, ou utilise ton code.", "Daybreak के लिए Face ID बंद है। इसे सेटिंग्स → Daybreak में चालू करें या पासकोड इस्तेमाल करें।"], "Values": ["Ценности", "价值观", "Valeurs", "मूल्य"], "What matters most": ["Что важнее всего", "最重要的事", "Ce qui compte le plus", "सबसे ज़रूरी क्या है"], "Your five life priorities for this chapter.": ["Твои пять жизненных приоритетов на этот период.", "你这一阶段的五个人生优先事项。", "Tes cinq priorités de vie pour cette période.", "इस दौर के लिए आपकी पाँच जीवन-प्राथमिकताएँ।"], "Your values are private": ["Твои ценности под защитой", "你的价值观受到保护", "Tes valeurs sont protégées", "आपके मूल्य सुरक्षित हैं"], "Unlock with Face ID or your passcode.": ["Открой с помощью Face ID или код-пароля.", "使用面容 ID 或密码解锁。", "Déverrouille avec Face ID ou ton code.", "Face ID या पासकोड से खोलें।"], "Unlock": ["Открыть", "解锁", "Déverrouiller", "खोलें"], "Unlock your values": ["Открыть твои ценности", "解锁你的价值观", "Déverrouiller tes valeurs", "अपने मूल्य खोलें"], "Set a passcode on your iPhone to protect your values.": ["Установи код-пароль на iPhone, чтобы защитить ценности.", "请在 iPhone 上设置密码以保护你的价值观。", "Définis un code sur ton iPhone pour protéger tes valeurs.", "अपने मूल्यों की सुरक्षा के लिए iPhone पर पासकोड सेट करें।"], "Write a value": ["Напиши ценность", "写下一个价值观", "Écris une valeur", "एक मूल्य लिखें"], "Since %@": ["С %@", "自 %@ 起", "Depuis le %@", "%@ से"], "Start a new chapter": ["Начать новый период", "开启新阶段", "Commencer une nouvelle période", "नया दौर शुरू करें"], "Your current values are saved in the history, and you can change them.": ["Текущие ценности сохранятся в истории, а ты сможешь их изменить.", "当前的价值观会存入历史记录，你可以继续修改。", "Tes valeurs actuelles seront gardées dans l’historique, et tu pourras les modifier.", "आपके मौजूदा मूल्य इतिहास में सहेजे जाएँगे, और आप उन्हें बदल सकेंगे।"], "Previous chapters": ["Прошлые периоды", "过去的阶段", "Périodes passées", "पिछले दौर"], "Lock": ["Закрыть", "锁定", "Verrouiller", "बंद करें"], "Plan ahead": ["Планирование", "提前计划", "Planifier", "पहले से योजना"], "Pick a day up to two months ahead and write its goals.": ["Выбери день в пределах двух месяцев и запиши его цели.", "选择未来两个月内的某一天，写下它的目标。", "Choisis un jour dans les deux prochains mois et écris ses objectifs.", "अगले दो महीनों में कोई दिन चुनें और उसके लक्ष्य लिखें।"], "Goals you write here will appear on that day.": ["Цели, записанные здесь, появятся в этот день.", "在这里写下的目标会在当天出现。", "Les objectifs écrits ici apparaîtront ce jour-là.", "यहाँ लिखे लक्ष्य उसी दिन दिखाई देंगे।"], "Sleep": ["Сон", "睡眠", "Sommeil", "नींद"], "Wind down for the night.": ["Расслабься перед сном.", "睡前放松一下。", "Détends-toi avant de dormir.", "रात के लिए खुद को शांत करें।"], "Techniques are coming soon": ["Техники скоро появятся", "技巧即将上线", "Les techniques arrivent bientôt", "तकनीकें जल्द आ रही हैं"], "Breathing exercises and ways to relax before sleep will appear here.": ["Здесь появятся дыхательные упражнения и способы расслабиться перед сном.", "这里将出现睡前的呼吸练习和放松方法。", "Les exercices de respiration et les astuces de détente avant le sommeil apparaîtront ici.", "यहाँ सोने से पहले साँस के अभ्यास और आराम के तरीके दिखाई देंगे।"], "%d min": ["%d мин", "%d 分钟", "%d min", "%d मिनट"], "Steps": ["Шаги", "步骤", "Étapes", "चरण"], "Medals": ["Медали", "奖章", "Médailles", "पदक"], "One year with Daybreak": ["Год с Daybreak", "与 Daybreak 相伴一年", "Un an avec Daybreak", "Daybreak के साथ एक साल"], "Open the app on at least %d days within a year.": ["Заходи в приложение минимум %d дней за год.", "一年内至少打开应用 %d 天。", "Ouvre l’app au moins %d jours sur une année.", "एक साल में कम से कम %d दिन ऐप खोलें।"], "%d of %d days": ["%d из %d дней", "%d/%d 天", "%d jours sur %d", "%2$d में से %1$d दिन"], "More medals soon": ["Скоро появятся новые медали", "更多奖章即将到来", "D’autres médailles bientôt", "और पदक जल्द आएंगे"], "How did your day go?": ["Как прошёл твой день?", "今天过得怎么样？", "Comment s’est passée ta journée ?", "आज का दिन कैसा रहा?"], "Mark the goals you achieved today.": ["Отметь цели, которых ты достиг сегодня.", "标记你今天完成的目标。", "Coche les objectifs atteints aujourd’hui.", "आज जो लक्ष्य पूरे किए, उन्हें चिह्नित करें।"], "Welcome to Daybreak": ["Добро пожаловать в Daybreak", "欢迎来到 Daybreak", "Bienvenue sur Daybreak", "Daybreak में आपका स्वागत है"], "What should I call you?": ["Как тебя называть?", "我该怎么称呼你？", "Comment dois-je t’appeler ?", "मैं आपको क्या कहकर बुलाऊँ?"], "Your name": ["Твоё имя", "你的名字", "Ton prénom", "आपका नाम"], "Continue": ["Продолжить", "继续", "Continuer", "जारी रखें"], "Hello!": ["Привет!", "你好！", "Bonjour !", "नमस्ते!"], "Hello, %@!": ["Привет, %@!", "你好，%@！", "Bonjour, %@ !", "नमस्ते, %@!"], "Goals": ["Цели", "目标", "Objectifs", "लक्ष्य"], "Progress": ["Прогресс", "进度", "Progrès", "प्रगति"], "Profile": ["Профиль", "我的", "Profil", "प्रोफ़ाइल"], "Five things for today": ["Пять дел на сегодня", "今天的五件事", "Cinq choses pour aujourd’hui", "आज के पाँच काम"], "Notifications are off. Turn them on in Settings": ["Уведомления выключены. Включи их в Настройках", "通知已关闭。请在“设置”中开启", "Les notifications sont désactivées. Active-les dans Réglages", "सूचनाएँ बंद हैं। उन्हें सेटिंग्स में चालू करें"], "Your journey": ["Твой путь", "你的旅程", "Ton parcours", "आपकी यात्रा"], "A little progress every day.": ["Понемногу вперёд каждый день.", "每天进步一点点。", "Un petit progrès chaque jour.", "हर दिन थोड़ी प्रगति।"], "Less": ["Меньше", "少", "Moins", "कम"], "More": ["Больше", "多", "Plus", "ज़्यादा"], "Monthly overview": ["Итоги месяца", "本月概览", "Bilan du mois", "मासिक सारांश"], "Completion": ["Выполнение", "完成率", "Réussite", "पूर्णता"], "Active days": ["Активные дни", "活跃天数", "Jours actifs", "सक्रिय दिन"], "Successful days": ["Удачные дни", "成功的天数", "Jours réussis", "सफल दिन"], "Best streak": ["Лучшая серия", "最长连续", "Meilleure série", "सर्वश्रेष्ठ स्ट्रीक"], "completed": ["выполнено", "已完成", "accompli", "पूर्ण"], "No goals were written on this day.": ["В этот день цели не записывались.", "这一天没有写下目标。", "Aucun objectif n’a été écrit ce jour-là.", "इस दिन कोई लक्ष्य नहीं लिखा गया।"], "All five done!": ["Все пять готово!", "五个全部完成！", "Les cinq sont faits !", "पाँचों पूरे!"], "%d of 5 done": ["%d из 5 выполнено", "已完成 %d/5", "%d sur 5 faits", "5 में से %d पूरे"], "Write a goal": ["Напиши цель", "写下一个目标", "Écris un objectif", "एक लक्ष्य लिखें"], "Female": ["Женский", "女", "Femme", "महिला"], "Male": ["Мужской", "男", "Homme", "पुरुष"], "Other": ["Другой", "其他", "Autre", "अन्य"], "Prefer not to say": ["Не указывать", "不透露", "Je préfère ne pas le dire", "बताना नहीं चाहते"], "First light": ["Первый свет", "第一缕光", "Première lueur", "पहली किरण"], "Write your first goal.": ["Запиши свою первую цель.", "写下你的第一个目标。", "Écris ton premier objectif.", "अपना पहला लक्ष्य लिखें।"], "First sun": ["Первое солнце", "第一轮太阳", "Premier soleil", "पहला सूरज"], "Complete your first goal.": ["Выполни свою первую цель.", "完成你的第一个目标。", "Atteins ton premier objectif.", "अपना पहला लक्ष्य पूरा करें।"], "Full sunrise": ["Полный рассвет", "完整的日出", "Plein lever de soleil", "पूरा सूर्योदय"], "Complete all five goals in one day.": ["Выполни все пять целей за один день.", "一天内完成全部五个目标。", "Atteins les cinq objectifs en une seule journée.", "एक ही दिन में पाँचों लक्ष्य पूरे करें।"], "Three days": ["Три дня", "三天", "Trois jours", "तीन दिन"], "Write goals three days in a row.": ["Записывай цели три дня подряд.", "连续三天写下目标。", "Écris tes objectifs trois jours de suite.", "लगातार तीन दिन लक्ष्य लिखें।"], "Week of light": ["Неделя света", "光明的一周", "Semaine de lumière", "रोशनी का सप्ताह"], "Write goals seven days in a row.": ["Записывай цели семь дней подряд.", "连续七天写下目标。", "Écris tes objectifs sept jours de suite.", "लगातार सात दिन लक्ष्य लिखें।"], "Month of sun": ["Месяц солнца", "阳光的一个月", "Mois de soleil", "सूरज का महीना"], "Write goals thirty days in a row.": ["Записывай цели тридцать дней подряд.", "连续三十天写下目标。", "Écris tes objectifs trente jours de suite.", "लगातार तीस दिन लक्ष्य लिखें।"], "Steady": ["Стабильность", "稳扎稳打", "Régulier", "नियमित"], "Complete 25 goals.": ["Выполни 25 целей.", "完成 25 个目标。", "Atteins 25 objectifs.", "25 लक्ष्य पूरे करें।"], "Centurion": ["Сотник", "百战之师", "Centurion", "शतकवीर"], "Complete 100 goals.": ["Выполни 100 целей.", "完成 100 个目标。", "Atteins 100 objectifs.", "100 लक्ष्य पूरे करें।"], "Shining": ["Сияние", "闪耀", "Rayonnant", "चमकदार"], "Have 10 days with all five goals complete.": ["Проведи 10 дней, выполнив все пять целей.", "有 10 天完成了全部五个目标。", "Compte 10 jours où les cinq objectifs sont atteints.", "ऐसे 10 दिन पाएँ जब पाँचों लक्ष्य पूरे हों।"], "Daybreaker": ["Покоритель рассвета", "破晓者", "Maître de l’aube", "भोर का विजेता"], "Complete 250 goals.": ["Выполни 250 целей.", "完成 250 个目标。", "Atteins 250 objectifs.", "250 लक्ष्य पूरे करें।"], "Your profile is stored only on this iPhone.": ["Твой профиль хранится только на этом iPhone.", "你的资料仅保存在这台 iPhone 上。", "Ton profil est stocké uniquement sur cet iPhone.", "आपकी प्रोफ़ाइल केवल इसी iPhone पर सहेजी जाती है।"], "Choose another photo": ["Выбрать другое фото", "选择其他照片", "Choisir une autre photo", "दूसरी फ़ोटो चुनें"], "Remove photo": ["Удалить фото", "移除照片", "Supprimer la photo", "फ़ोटो हटाएँ"], "Your profile": ["Твой профиль", "你的资料", "Ton profil", "आपकी प्रोफ़ाइल"], "Level %d": ["Уровень %d", "等级 %d", "Niveau %d", "स्तर %d"], "Achieved": ["Выполнено", "已达成", "Réalisés", "पूरे किए"], "Perfect days": ["Идеальные дни", "完美的日子", "Jours parfaits", "परफ़ेक्ट दिन"], "Personal info": ["Личные данные", "个人信息", "Infos personnelles", "व्यक्तिगत जानकारी"], "Awards": ["Награды", "奖励", "Récompenses", "पुरस्कार"], "%d of %d": ["%d из %d", "%d/%d", "%d sur %d", "%2$d में से %1$d"], "Earned": ["Получено", "已获得", "Obtenu", "प्राप्त"], "Name": ["Имя", "姓名", "Prénom", "नाम"], "E-mail": ["Эл. почта", "电子邮件", "E-mail", "ई-मेल"], "Gender": ["Пол", "性别", "Genre", "लिंग"], "Only you can see this. It stays on this iPhone.": ["Это видишь только ты. Данные остаются на этом iPhone.", "只有你能看到这些信息，它们只保存在这台 iPhone 上。", "Toi seul peux voir ça. Les données restent sur cet iPhone.", "इसे केवल आप देख सकते हैं। यह इसी iPhone पर रहता है।"], "Done": ["Готово", "完成", "Terminé", "हो गया"], "Evening check": ["Вечерняя проверка", "晚间回顾", "Bilan du soir", "शाम की समीक्षा"], "When should I ask how your day went?": ["Когда спросить, как прошёл твой день?", "我该在什么时候问你今天过得如何？", "Quand dois-je te demander comment s’est passée ta journée ?", "मैं कब पूछूँ कि आपका दिन कैसा रहा?"], "Write your five goals": ["Запиши пять целей", "写下你的五个目标", "Écris tes cinq objectifs", "अपने पाँच लक्ष्य लिखें"], "Widget has no App Group": ["У виджета нет App Group", "小组件没有 App Group", "Le widget n’a pas d’App Group", "विजेट में App Group नहीं है"], "All done. What a day! %@": ["Всё выполнено. Какой день! %@", "全部完成，了不起的一天！%@", "Tout est fait. Quelle journée ! %@", "सब पूरा! क्या दिन रहा! %@"], "%d of %d done": ["%d из %d выполнено", "已完成 %d/%d", "%d sur %d faits", "%2$d में से %1$d पूरे"], "All done %@": ["Всё готово %@", "全部完成 %@", "Tout est fait %@", "सब पूरा %@"], "Today": ["Сегодня", "今天", "Aujourd’hui", "आज"], "Today's goals": ["Цели на сегодня", "今日目标", "Objectifs du jour", "आज के लक्ष्य"], "Five circles light up as you finish your goals. Tap one to mark it.": ["Пять кружков загораются по мере выполнения целей. Нажми на кружок, чтобы отметить цель.", "完成目标时，五个圆圈会依次亮起。点按圆圈即可标记。", "Cinq cercles s’illuminent à mesure que tu accomplis tes objectifs. Touche-en un pour le cocher.", "लक्ष्य पूरे करते ही पाँच गोले जगमगाते हैं। चिह्नित करने के लिए किसी गोले को छुएँ।"], "Language": ["Язык", "语言", "Langue", "भाषा"], "Choose your language": ["Выбери язык", "选择语言", "Choisis ta langue", "अपनी भाषा चुनें"], "Set a passcode": ["Задай код-пароль", "设置密码", "Définis un code", "पासकोड सेट करें"], "Enter your passcode": ["Введи код-пароль", "输入密码", "Saisis ton code", "पासकोड दर्ज करें"], "Repeat the passcode": ["Повтори код-пароль", "再次输入密码", "Répète le code", "पासकोड दोहराएँ"], "Passcodes do not match": ["Коды не совпали", "两次密码不一致", "Les codes ne correspondent pas", "पासकोड मेल नहीं खाते"], "Wrong passcode": ["Неверный код-пароль", "密码错误", "Code incorrect", "गलत पासकोड"], "Close": ["Закрыть", "关闭", "Fermer", "बंद करें"], "Cancel": ["Отмена", "取消", "Annuler", "रद्द करें"], "Your data is stored only in this browser.": ["Твои данные хранятся только в этом браузере.", "你的数据仅保存在此浏览器中。", "Tes données sont stockées uniquement dans ce navigateur.", "आपका डेटा केवल इसी ब्राउज़र में सहेजा जाता है।"], "Reminders appear while this page is open.": ["Напоминание появляется, пока страница открыта.", "页面打开时会显示提醒。", "Le rappel s’affiche tant que la page est ouverte.", "पेज खुला होने पर ही रिमाइंडर दिखता है।"]};
+const LANGS=[["ru","Русский","ru"],["en","English","en"],["zh","中文","zh-CN"],["fr","Français","fr"],["hi","हिन्दी","hi"]];
+const IDX={ru:0,zh:1,fr:2,hi:3};
+
+/* ---------- storage ---------- */
+const KEY="daybreak.web.v1";
+let S;
+function blank(){return{lang:null,name:"",goals:{},review:21*60,email:"",gender:"",avatar:"",first:Date.now(),visits:[],pin:"",
+  vals:{values:["","","","",""],deeds:[],history:[]}}}
+try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=blank()}
+S.vals=Object.assign({values:["","","","",""],deeds:[],history:[]},S.vals||{});
+let saveT=0;
+function save(now){clearTimeout(saveT);const run=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};now?run():saveT=setTimeout(run,400)}
+addEventListener("pagehide",()=>save(true));
+
+/* ---------- language ---------- */
+function t(key,...a){
+  const i=IDX[S.lang];let s=(i!=null&&I18N[key])?I18N[key][i]:key;let n=0;
+  return s.replace(/%(\d+)\$[d@]|%[d@]/g,(m,p)=>String(p?a[p-1]:a[n++]));
+}
+const loc=()=>(LANGS.find(l=>l[0]===S.lang)||LANGS[1])[2];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- icons ---------- */
+const P={
+ goals:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6.5 5 8l2.500-3M3.500 12.500 5 14l2.500-3M3.500 18.500 5 20l2.500-3"/>',
+ chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+ person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.500-6 8-6s7 2 8 6"/>',
+ moon:'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
+ heart:'<path d="M12 20s-7-4.400-9-9.200C1.800 7.600 3.700 4.500 7 4.500c2 0 3.400 1 5 3 1.600-2 3-3 5-3 3.300 0 5.200 3.100 4 6.300-2 4.800-9 9.200-9 9.200z"/>',
+ flame:'<path class="f" d="M12 2.500c.8 4 5.500 5.600 5.500 10.600a5.500 5.500 0 0 1-11 0c0-2.200 1-3.600 2.200-4.800.2 1.600.9 2.300 1.900 2.500C9.800 8 10.600 5 12 2.500z" fill="currentColor" stroke="none"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+ calplus:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.500 15.500h5"/>',
+ check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ L:'<path d="M15 5l-7 7 7 7"/>',R:'<path d="M9 5l7 7-7 7"/>',
+ sun:'<circle cx="12" cy="12" r="4.500"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/>',
+ star:'<path d="M12 3l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100L12 17l-5.400 2.800 1.100-6.100L3.200 9.400l6.100-.8z"/>',
+ spark:'<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>',
+ seal:'<circle cx="12" cy="12" r="8"/><path d="M8.500 12.200l2.400 2.400 4.600-4.800"/>',
+ rosette:'<circle cx="12" cy="9" r="5.500"/><path d="M8.500 13.500L7 21l5-2.500 5 2.500-1.500-7.500"/>',
+ trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/>',
+ sunrise:'<path d="M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 6V3M4.500 10.500L3 9M19.500 10.500L21 9"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>'
+};
+const ic=(n,cls="")=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+/* ---------- time of day ---------- */
+const PH={
+ morning:{moon:0,stars:0,sky:["#6694db","#f7b8b8","#ffde9e"],hill:"#3d5c94",glow:"#ffd980"},
+ day:{moon:0,stars:0,sky:["#3885eb","#73b8f7","#b8e0fc"],hill:"#296b7a",glow:"#fff2bf"},
+ evening:{moon:1,stars:.35,sky:["#2e3075","#b86680","#ffb885"],hill:"#212454",glow:"#ff9959"},
+ night:{moon:1,stars:1,sky:["#0a0d29","#141a47","#292e66"],hill:"#0a0d24",glow:"#99a6ff"}
+};
+const SUN={a:"#ffba38",top:"#ffe694",deep:"#ff8f52",ink:"#5c3319"},MOON={a:"#ccd9ff",top:"#f2f7ff",deep:"#8c9eeb",ink:"#212657"};
+const phaseNow=()=>{const h=new Date().getHours();return h>=5&&h<11?"morning":h>=11&&h<17?"day":h>=17&&h<23?"evening":"night"};
+let phase=phaseNow();
+function applyPhase(){
+  const p=PH[phase],c=p.moon?MOON:SUN,r=document.documentElement.style;
+  r.setProperty("--accent",c.a);r.setProperty("--accent-top",c.top);r.setProperty("--accent-deep",c.deep);r.setProperty("--ink",c.ink);
+  r.setProperty("--sky1",p.sky[0]);r.setProperty("--sky2",p.sky[1]);r.setProperty("--sky3",p.sky[2]);
+  r.setProperty("--hill",p.hill);r.setProperty("--glow",p.glow);r.setProperty("--stars",p.stars);
+  document.querySelectorAll(".sky").forEach(e=>e.classList.toggle("moon",!!p.moon));
+}
+setInterval(()=>{const n=phaseNow();if(n!==phase){phase=n;applyPhase()}},30000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(tab===4)lockValues()}else{phase=phaseNow();applyPhase()}});
+
+/* ---------- dates & goals ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayKey=()=>dkey(new Date());
+const parseKey=k=>{const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+function goalsOf(k){const g=S.goals[k]||[];return Array.from({length:5},(_,i)=>({t:(g[i]&&g[i].t)||"",d:!!(g[i]&&g[i].d)}))}
+function setGoal(k,i,patch){const g=goalsOf(k);Object.assign(g[i],patch);if(!g[i].t.trim())g[i].d=false;S.goals[k]=g;save()}
+const written=k=>goalsOf(k).filter(g=>g.t.trim());
+const doneN=k=>written(k).filter(g=>g.d).length;
+function streak(){const d=new Date();if(!written(dkey(d)).length)d.setDate(d.getDate()-1);let n=0;while(written(dkey(d)).length){n++;d.setDate(d.getDate()-1)}return n}
+function stats(){
+  const st={w:0,d:0,perfect:0,best:0},tk=todayKey();const days=[];
+  for(const k of Object.keys(S.goals)){if(k>tk)continue;const w=written(k);if(!w.length)continue;const d=w.filter(g=>g.d).length;st.w+=w.length;st.d+=d;if(w.length===5&&d===5)st.perfect++;days.push(parseKey(k))}
+  days.sort((a,b)=>a-b);let cur=0,prev=null;
+  for(const d of days){cur=prev&&Math.round((d-prev)/864e5)===1?cur+1:1;st.best=Math.max(st.best,cur);prev=d}
+  return st;
+}
+const isEvening=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()>=S.review};
+
+/* ---------- visits / year medal ---------- */
+function recordVisit(){const k=todayKey();if(!S.visits.includes(k)){S.visits.push(k);save(true)}}
+const addYears=(d,n)=>{const x=new Date(d);x.setFullYear(x.getFullYear()+n);return x};
+const YEAR_TARGET=245;
+function yearMedal(){
+  const f=new Date(S.first),now=new Date();let done=0;while(addYears(f,done+1)<=now)done++;
+  const count=(a,b)=>S.visits.filter(k=>{const d=parseKey(k);return d>=new Date(dkey(a)+"T00:00:00")&&d<b}).length;
+  let earned=false;for(let j=0;j<done;j++)if(count(addYears(f,j),addYears(f,j+1))>=YEAR_TARGET)earned=true;
+  return{earned,visited:count(addYears(f,done),addYears(f,done+1))};
+}
+
+/* ---------- shell ---------- */
+let tab=0;
+const TABS=[["goals","Goals"],["chart","Progress"],["person","Profile"],["moon","Sleep"],["heart","Values"]];
+function navHTML(){return TABS.map((x,i)=>`<button data-act="tab" data-i="${i}" class="${i===tab?"on":""}" aria-label="${esc(t(x[1]))}">${ic(x[0])}<span>${esc(t(x[1]))}</span></button>`).join("")}
+function go(i){if(tab===4&&i!==4)lockValues();tab=i;document.querySelectorAll(".page").forEach((p,j)=>p.classList.toggle("on",j===i));$("nav").innerHTML=navHTML();render(i);scrollTo(0,0)}
+const $=id=>document.getElementById(id);
+function renderAll(){$("nav").innerHTML=navHTML();for(let i=0;i<5;i++)render(i)}
+function render(i){[goalsPage,progressPage,profilePage,sleepPage,valuesPage][i]();applyPhase()}
+
+/* sky header */
+const STARS=Array.from({length:26},(_, i)=>[(i*37%100),(i*53%70),(i%3)]);
+function sky(inner,cls=""){
+  return `<div class="sky ${cls}"><div class="stars">${STARS.map(s=>`<i style="left:${s[0]}%;top:${s[1]}%;opacity:${.4+s[2]*.3}"></i>`).join("")}</div><div class="orb"></div>
+  <svg class="hills" viewBox="0 0 400 84" preserveAspectRatio="none"><path d="M0 50C60 20 120 26 190 46S330 70 400 36V84H0z"/></svg>${inner}</div>`;
+}
+
+/* ---------- goals page ---------- */
+function goalsPage(){
+  const k=todayKey(),g=goalsOf(k),n=g.filter(x=>x.d&&x.t.trim()).length;
+  const hello=S.name?t("Hello, %@!",S.name):t("Hello!");
+  $("p0").innerHTML=
+   sky(`<div class="streak" id="streakbox">${ic("flame")}<span id="streakn">${streak()}</span></div>
+        <div class="txt"><small>${esc(hello)}</small><b id="cnt">${esc(n===5?t("All five done!"):t("%d of 5 done",n))}</b></div>`)+
+  `<div class="stack">
+    <div class="titlerow"><h2>${esc(isEvening()?t("How did your day go?"):t("Five things for today"))}</h2>
+      <button class="iconbtn" data-act="plan" aria-label="${esc(t("Plan ahead"))}">${ic("calplus")}</button></div>
+    ${isEvening()?`<div class="banner"><b>${esc(t("Evening check"))}</b><p class="small dim" style="margin-top:3px">${esc(t("Mark the goals you achieved today."))}</p></div>`:""}
+    ${g.map((x,i)=>goalRow("g",i,x)).join("")}
+    <div class="card eve"><div class="l"><b>${esc(t("Evening check"))}</b><p class="small dim" style="margin-top:2px">${esc(t("When should I ask how your day went?"))}</p><p class="small faint" style="margin-top:4px">${esc(t("Reminders appear while this page is open."))}</p></div>
+      <input type="time" id="rev" value="${pad(S.review/60|0)}:${pad(S.review%60)}"></div>
+  </div>`;
+}
+function goalRow(pfx,i,x){
+  return `<div class="goal ${x.d&&x.t.trim()?"done":""}" data-r="${pfx}${i}"><label class="field"><input data-goal="${i}" data-p="${pfx}" maxlength="140" placeholder="${esc(t("Write a goal"))}" value="${esc(x.t)}" enterkeyhint="done"></label>
+  <button class="mark ${x.d&&x.t.trim()?"on":""}" data-act="mark" data-p="${pfx}" data-i="${i}" ${x.t.trim()?"":"disabled"} aria-label="${i+1}"><span>${x.d&&x.t.trim()?ic("check"):i+1}</span></button></div>`;
+}
+function keyFor(p){return p==="g"?todayKey():planKey}
+function refreshHeader(){
+  const n=doneN(todayKey()),c=$("cnt");if(c)c.textContent=n===5?t("All five done!"):t("%d of 5 done",n);
+  const s=$("streakn");if(s)s.textContent=streak();
+}
+
+/* ---------- progress ---------- */
+let pm=new Date(new Date().getFullYear(),new Date().getMonth(),1),psel=todayKey();
+function progressPage(){
+  const y=pm.getFullYear(),m=pm.getMonth(),dim=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;
+  const tk=todayKey(),fmt=new Intl.DateTimeFormat(loc(),{month:"long",year:"numeric"}).format(pm);
+  const wd=[...Array(7)].map((_,i)=>new Intl.DateTimeFormat(loc(),{weekday:"narrow"}).format(new Date(2024,0,1+i)));
+  let W=0,D=0,act=0,suc=0,best=0,cur=0,cells="";
+  for(let i=0;i<off;i++)cells+=`<div class="cell blank"></div>`;
+  for(let d=1;d<=dim;d++){
+    const k=`${y}-${pad(m+1)}-${pad(d)}`,w=k>tk?[]:written(k),dn=w.filter(g=>g.d).length;
+    W+=w.length;D+=dn;if(w.length)act++;
+    if(w.length&&dn===w.length){suc++;cur++;best=Math.max(best,cur)}else cur=0;
+    const r=w.length?dn/w.length:0;
+    const bg=w.length?`background:color-mix(in srgb,var(--accent) ${Math.round(16+r*84)}%,transparent)`:"";
+    cells+=`<button class="cell ${w.length?"has":""} ${r===1&&w.length?"full":""} ${k===tk?"today":""} ${k===psel?"sel":""} ${k>tk&&S.goals[k]&&written(k).length?"plan":""}" style="${bg}" data-act="pday" data-k="${k}">${d}</button>`;
+  }
+  const rate=W?Math.round(D/W*100):0;
+  const sw=written(psel),pd=parseKey(psel);
+  const prevOff=y===2000&&m===0;
+  $("p1").innerHTML=`<div class="stack">
+   <div class="month"><button class="iconbtn" data-act="pm" data-d="-1" aria-label="prev">${ic("L")}</button><h2>${esc(fmt)}</h2><button class="iconbtn" data-act="pm" data-d="1" aria-label="next">${ic("R")}</button></div>
+   <div><h3 class="sec">${esc(t("Your journey"))}</h3><p class="dim small" style="margin-top:2px">${esc(t("A little progress every day."))}</p></div>
+   <div class="grid7">${wd.map(x=>`<div class="wd">${esc(x)}</div>`).join("")}${cells}</div>
+   <div class="legend">${esc(t("Less"))} ${[.16,.4,.64,1].map(a=>`<i style="background:color-mix(in srgb,var(--accent) ${a*100}%,transparent)"></i>`).join("")} ${esc(t("More"))}</div>
+   <div class="card"><b>${esc(new Intl.DateTimeFormat(loc(),{day:"numeric",month:"long"}).format(pd))}</b>
+     <div class="daylist">${sw.length?sw.map(g=>`<div class="${g.d?"d":""}">${ic(g.d?"check":"sun")}<span>${esc(g.t)}</span></div>`).join(""):`<span class="dim small">${esc(t("No goals were written on this day."))}</span>`}</div></div>
+   <h3 class="sec">${esc(t("Monthly overview"))}</h3>
+   <div class="stats">
+    <div class="stat"><span>${esc(t("Completion"))}</span><b>${rate}%</b></div>
+    <div class="stat"><span>${esc(t("Active days"))}</span><b>${act}</b></div>
+    <div class="stat"><span>${esc(t("Successful days"))}</span><b>${suc}</b></div>
+    <div class="stat"><span>${esc(t("Best streak"))}</span><b>${best}</b></div></div></div>`;
+}
+
+/* ---------- profile ---------- */
+function awardList(st){return[
+ ["first-light","First light","sunrise","Write your first goal.",1,st.w],["first-sun","First sun","sun","Complete your first goal.",1,st.d],
+ ["full-sunrise","Full sunrise","spark","Complete all five goals in one day.",1,st.perfect],["streak-3","Three days","flame","Write goals three days in a row.",3,st.best],
+ ["streak-7","Week of light","cal","Write goals seven days in a row.",7,st.best],["streak-30","Month of sun","moon","Write goals thirty days in a row.",30,st.best],
+ ["done-25","Steady","seal","Complete 25 goals.",25,st.d],["done-100","Centurion","rosette","Complete 100 goals.",100,st.d],
+ ["perfect-10","Shining","star","Have 10 days with all five goals complete.",10,st.perfect],["done-250","Daybreaker","trophy","Complete 250 goals.",250,st.d]]}
+function profilePage(){
+  const st=stats(),lvl=Math.floor(st.d/10)+1,into=st.d%10,aw=awardList(st),got=aw.filter(a=>a[5]>=a[4]).length,ym=yearMedal();
+  const init=(S.name||"").trim().slice(0,1).toUpperCase();
+  $("p2").innerHTML=`<div class="stack" style="padding-top:0">
+   <div class="hero"><label class="avatar">${S.avatar?`<img src="${S.avatar}" alt="">`:esc(init||"☀")}<input type="file" accept="image/*" id="pic" hidden></label>
+     <h2 style="font-size:24px">${esc(S.name||t("Your profile"))}</h2><span class="lvl">${esc(t("Level %d",lvl))}</span>
+     <div class="bar" style="width:200px"><i style="width:${into*10}%"></i></div>
+     <button class="link" data-act="pic">${esc(S.avatar?t("Choose another photo"):t("Choose another photo"))}</button>
+     ${S.avatar?`<button class="small faint" data-act="rmpic">${esc(t("Remove photo"))}</button>`:""}
+     </div>
+   <div class="stats"><div class="stat"><span>${esc(t("Achieved"))}</span><b>${st.d}</b></div><div class="stat gold"><span>${esc(t("Perfect days"))}</span><b>${st.perfect}</b></div></div>
+   <div class="card"><div class="row2" style="border:0;padding-top:0"><b>${esc(t("Personal info"))}</b></div>
+     <p class="small faint" style="margin:-4px 0 10px">${esc(t("Your data is stored only in this browser."))}</p>
+     <div style="display:flex;flex-direction:column;gap:10px">
+      <input class="fld" id="fname" placeholder="${esc(t("Name"))}" value="${esc(S.name)}">
+      <input class="fld" id="fmail" type="email" placeholder="${esc(t("E-mail"))}" value="${esc(S.email)}">
+      <div class="chips">${["Female","Male","Other","Prefer not to say"].map(g=>`<button class="chip ${S.gender===g?"on":""}" data-act="gender" data-g="${g}">${esc(t(g))}</button>`).join("")}</div></div></div>
+   <div class="card"><div class="row2" style="border:0;padding:0 0 12px"><b>${esc(t("Medals"))}</b></div>
+     <div class="medalbig"><div class="medal ${ym.earned?"on":""}">${ic("rosette")}</div><div style="min-width:0"><b>${esc(t("One year with Daybreak"))}</b>
+      <p class="small dim" style="margin:3px 0 8px">${esc(t("Open the app on at least %d days within a year.",YEAR_TARGET))}</p>
+      <div class="bar"><i style="width:${Math.min(100,ym.visited/YEAR_TARGET*100)}%"></i></div><p class="small faint" style="margin-top:5px">${esc(t("%d of %d days",ym.visited,YEAR_TARGET))}</p></div></div>
+     <div class="medals9">${Array(9).fill(`<i>${ic("lock")}</i>`).join("")}</div><p class="small faint" style="text-align:center;margin-top:10px">${esc(t("More medals soon"))}</p></div>
+   <div><div class="titlerow" style="margin-bottom:10px"><h3 class="sec">${esc(t("Awards"))}</h3><span class="dim small">${esc(t("%d of %d",got,aw.length))}</span></div>
+    <div class="awards">${aw.map(a=>{const on=a[5]>=a[4];return`<div class="award ${on?"on":""}"><div class="ic">${ic(a[2])}</div><b>${esc(t(a[1]))}</b><p>${esc(t(a[3]))}</p>${on?`<p style="color:var(--accent);font-weight:600">${esc(t("Earned"))}</p>`:`<div class="bar" style="height:5px"><i style="width:${Math.min(100,a[5]/a[4]*100)}%"></i></div>`}</div>`}).join("")}</div></div>
+   <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="langrow" data-act="langs" style="border:0"><span>${esc(t("Language"))}</span><span class="dim">${esc(LANGS.find(l=>l[0]===S.lang)[1])}</span></button></div>
+  </div>`;
+}
+
+/* ---------- sleep ---------- */
+const SLEEP=[]; // add techniques here later
+function sleepPage(){
+  $("p3").innerHTML=sky(`<div class="txt"><small>${esc(t("Wind down for the night."))}</small><b>${esc(t("Sleep"))}</b></div>`,"plain")+
+  `<div class="stack">${SLEEP.length?"":`<div class="card empty"><div class="ic">${ic("moon")}</div><h3 class="sec">${esc(t("Techniques are coming soon"))}</h3><p class="dim">${esc(t("Breathing exercises and ways to relax before sleep will appear here."))}</p></div>`}</div>`;
+}
+
+/* ---------- values ---------- */
+let unlocked=false,vdetail=-1,pinBuf="",pinStage="enter",pinFirst="",pinErr="";
+function lockValues(){if(unlocked||vdetail>=0){unlocked=false;vdetail=-1;pinBuf="";if(tab===4)valuesPage()}}
+async function hash(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("daybreak:"+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const c of s)h=(h*33)^c.charCodeAt(0);return"x"+(h>>>0)}}
+function count(i,deeds=S.vals.deeds){return deeds.filter(d=>d.v===i).length}
+function valuesPage(){
+  const el=$("p4");
+  if(!unlocked){
+    const setting=!S.pin;if(setting&&pinStage==="enter")pinStage="set1";
+    const title=pinStage==="set1"?t("Set a passcode"):pinStage==="set2"?t("Repeat the passcode"):t("Enter your passcode");
+    el.innerHTML=sky(`<div class="txt"><small>${esc(t("Your values are private"))}</small><b>${esc(t("Values"))}</b></div>`,"plain")+
+    `<div class="pin"><div class="faint" style="font-size:34px">${ic("lock")}</div><h3 class="sec">${esc(title)}</h3>
+      <div class="dots" id="dots">${[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?"on":""}"></i>`).join("")}</div><div class="err" id="perr">${esc(pinErr)}</div>
+      <div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="key" data-k="${n}">${n}</button>`).join("")}<button class="nop"></button><button data-act="key" data-k="0">0</button><button data-act="key" data-k="del" aria-label="del">⌫</button></div></div>`;
+    return;
+  }
+  if(vdetail>=0){
+    const i=vdetail,ds=S.vals.deeds.filter(d=>d.v===i).sort((a,b)=>b.id-a.id);
+    el.innerHTML=`<div class="stack" style="padding-top:0"><button class="back" data-act="vback">${ic("L")}${esc(t("Values"))}</button>
+     <div class="card" style="display:flex;gap:12px;align-items:center"><div class="vnum">${i+1}</div><div style="min-width:0"><h3 class="sec" style="overflow-wrap:anywhere">${esc(S.vals.values[i])}</h3><p class="small dim">${esc(t("Deeds that confirm it: %d",ds.length))}</p></div></div>
+     <p class="dim small">${esc(t("Write down the good you did for this value."))}</p>
+     <div class="addrow"><input id="deedin" maxlength="160" placeholder="${esc(t("What good did you do?"))}" enterkeyhint="done"><button class="pbtn" data-act="adddeed">${esc(t("Add"))}</button></div>
+     <h3 class="sec">${esc(t("Good deeds"))}</h3>
+     ${ds.map(d=>`<div class="deed"><p>${esc(d.text)}</p><button data-act="deldeed" data-id="${d.id}">${esc(t("Delete"))}</button></div>`).join("")}</div>`;
+    return;
+  }
+  const H=S.vals.history;
+  el.innerHTML=sky(`<div class="txt"><small>${esc(t("Your five life priorities for this chapter."))}</small><b>${esc(t("What matters most"))}</b></div><button class="streak" data-act="lock" style="border:0;color:#fff">${ic("lock")}<span>${esc(t("Lock"))}</span></button>`,"plain")+
+  `<div class="stack">${S.vals.values.map((v,i)=>`<div class="vrow"><div class="vnum">${i+1}</div><textarea rows="1" data-val="${i}" maxlength="120" placeholder="${esc(t("Write a value"))}">${esc(v)}</textarea>
+     <button class="count" data-act="vopen" data-i="${i}" ${v.trim()?"":"disabled"}>${ic("check")}${count(i)}</button></div>`).join("")}
+    <button class="pbtn" style="margin-top:6px" data-act="newch">${esc(t("Start a new chapter"))}</button>
+    ${H.length?`<h3 class="sec" style="margin-top:8px">${esc(t("Previous chapters"))}</h3>`+[...H].reverse().map((c,n)=>`<details><summary>${esc(t("Chapter %d",H.length-n))}</summary><ol>${c.values.map((v,i)=>v.trim()?`<li>${esc(v)}<br><small>${esc(t("Deeds that confirm it: %d",count(i,c.deeds||[])))}</small></li>`:"").join("")}</ol></details>`).join(""):""}</div>`;
+  el.querySelectorAll("textarea").forEach(grow);
+}
+const grow=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
+async function pressKey(k){
+  if(k==="del")pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=k;
+  pinErr="";const dots=$("dots");if(dots)dots.innerHTML=[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?"on":""}"></i>`).join("");$("perr").textContent="";
+  if(pinBuf.length<4)return;
+  const h=await hash(pinBuf),buf=pinBuf;
+  const fail=msg=>{pinBuf="";pinErr=msg;const d=$("dots");d&&d.classList.add("shake");setTimeout(()=>{if(tab===4)valuesPage()},380)};
+  if(pinStage==="set1"){pinFirst=h;pinStage="set2";pinBuf="";valuesPage();return}
+  if(pinStage==="set2"){if(h===pinFirst){S.pin=h;save(true);pinStage="enter";unlocked=true;pinBuf="";valuesPage()}else{pinStage="set1";fail(t("Passcodes do not match"))}return}
+  if(h===S.pin){unlocked=true;pinBuf="";valuesPage()}else fail(t("Wrong passcode"));
+}
+
+/* ---------- overlays ---------- */
+const layer=()=>$("layer");
+function closeLayer(){layer().innerHTML="";}
+function dialog(html){layer().innerHTML=`<div class="ov dlg">${html}</div>`}
+
+let planMonth=null,planKey=null;
+function openPlan(){
+  const n=new Date();planMonth=new Date(n.getFullYear(),n.getMonth(),1);planKey=null;drawPlan();
+}
+function drawPlan(){
+  const n=new Date(),tmr=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),max=new Date(n.getFullYear(),n.getMonth()+2,n.getDate());
+  const y=planMonth.getFullYear(),m=planMonth.getMonth(),dim=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;
+  const wd=[...Array(7)].map((_,i)=>new Intl.DateTimeFormat(loc(),{weekday:"narrow"}).format(new Date(2024,0,1+i)));
+  let cells="";for(let i=0;i<off;i++)cells+=`<div class="cell blank"></div>`;
+  for(let d=1;d<=dim;d++){const dt=new Date(y,m,d),k=dkey(dt),ok=dt>=tmr&&dt<=max;
+    cells+=`<button class="cell ${ok?"":"off"} ${k===planKey?"sel":""} ${ok&&written(k).length?"plan":""}" data-act="plday" data-k="${k}">${d}</button>`}
+  const prevOk=new Date(y,m,0)>=tmr,nextOk=new Date(y,m+1,1)<=max;
+  const g=planKey?goalsOf(planKey):null;
+  layer().innerHTML=`<div class="ov" data-act="ovclose"><div class="sheet"><div class="grab"></div>
+   <div class="titlerow"><h2>${esc(t("Plan ahead"))}</h2><button class="link" data-act="close">${esc(t("Done"))}</button></div>
+   <p class="dim small" style="margin:4px 0 14px">${esc(t("Pick a day up to two months ahead and write its goals."))}</p>
+   <div class="month" style="margin-bottom:10px"><button class="iconbtn" data-act="plm" data-d="-1" ${prevOk?"":"disabled"}>${ic("L")}</button><h2 style="font-size:18px">${esc(new Intl.DateTimeFormat(loc(),{month:"long",year:"numeric"}).format(planMonth))}</h2><button class="iconbtn" data-act="plm" data-d="1" ${nextOk?"":"disabled"}>${ic("R")}</button></div>
+   <div class="grid7" style="margin-bottom:16px">${wd.map(x=>`<div class="wd">${esc(x)}</div>`).join("")}${cells}</div>
+   ${g?`<b>${esc(new Intl.DateTimeFormat(loc(),{weekday:"long",day:"numeric",month:"long"}).format(parseKey(planKey)))}</b><p class="small faint" style="margin:2px 0 10px">${esc(t("Goals you write here will appear on that day."))}</p><div class="stack" style="padding:0;gap:10px">${g.map((x,i)=>`<div class="goal"><label class="field"><input data-goal="${i}" data-p="p" maxlength="140" placeholder="${esc(t("Write a goal"))}" value="${esc(x.t)}"></label></div>`).join("")}</div>`:""}
+  </div></div>`;
+}
+
+/* ---------- first launch ---------- */
+function langScreen(first){
+  layer().innerHTML=`<div class="fs" style="z-index:500"><h1>${first?"Daybreak":esc(t("Language"))}</h1><p class="dim">${esc(first?"Choose your language":t("Choose your language"))}</p>
+   <div class="langs">${LANGS.map(l=>`<button class="langrow" data-act="setlang" data-l="${l[0]}"><span>${l[1]}</span>${S.lang===l[0]?ic("check"):""}</button>`).join("")}</div>${first?"":`<button class="link" data-act="close">${esc(t("Close"))}</button>`}</div>`;
+}
+function nameScreen(){
+  layer().innerHTML=`<div class="fs"><h1>${esc(t("Welcome to Daybreak"))}</h1><p class="dim">${esc(t("What should I call you?"))}</p>
+   <input class="fld" id="nm" maxlength="30" placeholder="${esc(t("Your name"))}" autocomplete="given-name" enterkeyhint="go"><button class="pbtn" data-act="setname">${esc(t("Continue"))}</button></div>`;
+  setTimeout(()=>{const e=$("nm");e&&e.focus()},60);
+}
+function gates(){
+  const hello=S.name?t("Hello, %@!",S.name):t("Hello!");
+  layer().innerHTML=`<div class="gates" id="gt"><div class="h l"></div><div class="h r"></div><div class="dot"></div><div class="cut"></div><div class="hi">${esc(hello)}</div></div>`;
+  const g=$("gt");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.add("show")));
+  setTimeout(()=>g.classList.add("cutting"),1400);
+  setTimeout(()=>g.classList.add("open"),2150);
+  setTimeout(()=>{if(layer().firstChild===g)closeLayer()},3800);
+}
+function boot(){
+  applyPhase();
+  if(!S.lang){langScreen(true);return}
+  if(!S.name.trim()){nameScreen();return}
+  recordVisit();renderAll();go(0);gates();
+}
+
+/* ---------- events ---------- */
+let inT=0;
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-act]");
+  if(!a){return}
+  const act=a.dataset.act;
+  if(act==="ovclose"){if(e.target===a)closeLayer(),go(tab);return}
+  if(act==="tab")go(+a.dataset.i);
+  else if(act==="mark"){const k=keyFor(a.dataset.p),i=+a.dataset.i,g=goalsOf(k)[i];setGoal(k,i,{d:!g.d});if(a.dataset.p==="g"){const row=document.querySelector(`[data-r="g${i}"]`);const on=!g.d;row.classList.toggle("done",on);a.classList.toggle("on",on);a.firstElementChild.innerHTML=on?ic("check"):i+1;refreshHeader()}}
+  else if(act==="plan")openPlan();
+  else if(act==="close"){closeLayer();go(tab)}
+  else if(act==="plm"){planMonth=new Date(planMonth.getFullYear(),planMonth.getMonth()+ +a.dataset.d,1);drawPlan()}
+  else if(act==="plday"){planKey=a.dataset.k;drawPlan()}
+  else if(act==="pm"){pm=new Date(pm.getFullYear(),pm.getMonth()+ +a.dataset.d,1);progressPage()}
+  else if(act==="pday"){psel=a.dataset.k;progressPage()}
+  else if(act==="pic")$("pic").click();
+  else if(act==="rmpic"){S.avatar="";save(true);profilePage()}
+  else if(act==="gender"){S.gender=S.gender===a.dataset.g?"":a.dataset.g;save();profilePage()}
+  else if(act==="langs")langScreen(false);
+  else if(act==="setlang"){S.lang=a.dataset.l;save(true);if(!S.name.trim()){nameScreen();return}closeLayer();renderAll()}
+  else if(act==="setname"){const v=$("nm").value.trim();if(!v)return;S.name=v;save(true);recordVisit();renderAll();go(0);gates()}
+  else if(act==="key")pressKey(a.dataset.k);
+  else if(act==="lock")lockValues();
+  else if(act==="vopen"){vdetail=+a.dataset.i;valuesPage();scrollTo(0,0)}
+  else if(act==="vback"){vdetail=-1;valuesPage()}
+  else if(act==="adddeed"){const inp=$("deedin"),v=inp.value.trim();if(!v)return;S.vals.deeds.push({id:Date.now(),v:vdetail,text:v});save(true);valuesPage()}
+  else if(act==="deldeed"){S.vals.deeds=S.vals.deeds.filter(d=>d.id!==+a.dataset.id);save(true);valuesPage()}
+  else if(act==="newch")dialog(`<div class="box"><h3 class="sec">${esc(t("Start a new chapter"))}</h3><p class="dim small">${esc(t("Your current values and deeds are saved in the history. The counters start again."))}</p><button class="pbtn" data-act="newch-ok">${esc(t("Start a new chapter"))}</button><button data-act="close">${esc(t("Cancel"))}</button></div>`);
+  else if(act==="newch-ok"){const v=S.vals;if(v.values.some(x=>x.trim())||v.deeds.length)v.history.push({values:[...v.values],deeds:[...v.deeds]});v.values=["","","","",""];v.deeds=[];save(true);closeLayer();valuesPage()}
+});
+document.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.dataset.goal!=null){const k=keyFor(el.dataset.p),i=+el.dataset.goal;setGoal(k,i,{t:el.value});
+    if(el.dataset.p==="g"){const row=document.querySelector(`[data-r="g${i}"]`),b=row.querySelector(".mark"),has=el.value.trim();b.disabled=!has;if(!has){b.classList.remove("on");row.classList.remove("done");b.firstElementChild.textContent=i+1}refreshHeader()}}
+  else if(el.dataset.val!=null){S.vals.values[+el.dataset.val]=el.value;save();grow(el);const b=el.parentElement.querySelector(".count");b.disabled=!el.value.trim()}
+  else if(el.id==="fname"){S.name=el.value;save()}
+  else if(el.id==="fmail"){S.email=el.value;save()}
+});
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.id==="rev"&&el.value){const[h,m]=el.value.split(":").map(Number);S.review=h*60+m;save(true);goalsPage()}
+  else if(el.id==="pic"&&el.files[0]){
+    const f=el.files[0],img=new Image(),u=URL.createObjectURL(f);
+    img.onload=()=>{const c=document.createElement("canvas"),s=256,r=Math.max(s/img.width,s/img.height);c.width=c.height=s;
+      c.getContext("2d").drawImage(img,(s-img.width*r)/2,(s-img.height*r)/2,img.width*r,img.height*r);
+      S.avatar=c.toDataURL("image/jpeg",.82);save(true);URL.revokeObjectURL(u);profilePage()};
+    img.src=u;
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){const el=e.target;if(el.id==="nm"){$("layer").querySelector("[data-act=setname]").click()}else if(el.id==="deedin"){document.querySelector("[data-act=adddeed]").click()}else if(el.tagName==="INPUT"&&el.dataset.goal!=null)el.blur()}
+});
+/* a tap outside a field puts the keyboard away */
+document.addEventListener("pointerdown",e=>{
+  const a=document.activeElement;
+  if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&!e.target.closest("input,textarea,label"))a.blur();
+});
+boot();
+</script>
+
+</body></html>
