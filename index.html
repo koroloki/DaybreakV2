@@ -1,0 +1,1024 @@
+<!doctype html>
+<!-- © 2026 Величко Клим (Klim Velichko). Все права защищены. All rights reserved. Копирование и повторное использование без разрешения запрещены. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="icon-512.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Daybreak"><meta name="theme-color" content="#12142f"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daybreak</title>
+<meta name="description" content="Daybreak is a personal morning goals app. Each morning you write five goals, mark them done during the day and check in each evening. It has a monthly progress calendar, awards and medals, plan-ahead for two months, ten sleep and breathing techniques with animated, softly generated music, a one-tap wind-down for the evening, a main goal of the day and a passcode-protected page for five life values. The look changes with the time of day, from sunrise to moonlight. Available in Russian, English, Chinese, French and Hindi.">
+<style>
+:root{
+  /* Layout: one phone-width column, five tabs on a bottom bar, sky changes with the hour */
+  --night:#12142f; --night2:#0b0c20;
+  --card:rgba(255,255,255,.08); --card2:rgba(255,255,255,.13); --line:rgba(255,255,255,.14);
+  --text:#fff; --dim:rgba(255,255,255,.62); --faint:rgba(255,255,255,.38);
+  --gold:#ffc747;
+  --accent:#ffba38; --accent-top:#ffe694; --accent-deep:#ff8f52; --ink:#5c3319;
+  --sky1:#6694db; --sky2:#f7b8b8; --sky3:#ffde9e; --hill:#3d5c94; --glow:#ffd980;
+  --stars:0;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--text);
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Noto Sans SC","Noto Sans Devanagari",sans-serif;
+  padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px));
+  overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(900px 420px at 50% -120px,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p{margin:0}
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.f{fill:currentColor;stroke:none}
+
+#app{position:relative;z-index:1;max-width:520px;margin:0 auto;min-height:100%;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+.page{display:none;padding:0 max(16px,env(safe-area-inset-left,0px)) 16px max(16px,env(safe-area-inset-right,0px));animation:fade .35s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.stack{display:flex;flex-direction:column;gap:14px;padding-top:16px}
+
+/* bottom bar */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,var(--night2) 55%,transparent)}
+nav .navbar{display:flex;width:100%;max-width:496px;background:rgba(30,32,64,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:26px;padding:6px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;border-radius:20px;color:var(--faint);font-size:11px;transition:.25s}
+nav button svg{font-size:22px}
+nav button.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+
+/* sky header */
+.sky{position:relative;height:196px;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+  background:linear-gradient(180deg,var(--sky1),var(--sky2) 62%,var(--sky3));overflow:hidden;
+  border-radius:0 0 30px 30px}
+.sky .stars{position:absolute;inset:0;opacity:var(--stars);transition:opacity 1.6s}
+.sky .stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff}
+.sky .orb{position:absolute;right:34px;top:34px;width:54px;height:54px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,var(--accent-top),var(--accent));
+  box-shadow:0 0 44px 16px color-mix(in srgb,var(--glow) 55%,transparent)}
+.sky.moon .orb{background:transparent;box-shadow:inset -16px 6px 0 0 #f4ecc9,0 0 40px 10px color-mix(in srgb,var(--glow) 40%,transparent);
+  width:50px;height:50px;transform:rotate(-18deg)}
+.sky svg.hills{position:absolute;left:0;bottom:-1px;width:100%;height:84px;fill:var(--hill)}
+.sky .txt{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:30px;right:90px}
+.sky .txt small{display:block;font-size:13px;opacity:.85;font-weight:500;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.sky .txt b{display:block;font-size:26px;line-height:1.1;margin-top:3px;font-weight:700;text-shadow:0 1px 10px rgba(0,0,0,.3)}
+.sky .streak{position:absolute;left:max(18px,env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:6px;
+  padding:6px 12px 6px 10px;border-radius:99px;background:rgba(10,12,32,.34);font-weight:600;font-size:15px}
+.sky .streak svg{color:var(--accent)}
+.sky.plain{height:150px}
+.sky.img{background:#6fb4ee url("data:image/jpeg;base64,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") center 64%/cover no-repeat}
+.sky.img .orb,.sky.img .stars,.sky.img svg.hills{display:none}
+.sky.img .txt small,.sky.img .txt b{text-shadow:0 1px 3px rgba(10,40,90,.55),0 2px 14px rgba(10,40,90,.45)}
+.sky.plain.img{background-position:center 70%}
+
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:2px}
+.titlerow h2{font-size:22px;font-weight:700}
+.iconbtn{width:42px;height:42px;border-radius:14px;background:var(--card);display:grid;place-items:center;font-size:21px;color:var(--accent)}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.dim{color:var(--dim)} .faint{color:var(--faint)}
+.small{font-size:13px}
+
+/* goals */
+.goal{display:flex;gap:10px;align-items:stretch}
+.goal .field{flex:1;min-width:0;background:var(--card);border-radius:20px;display:flex;align-items:center;padding:0 16px;transition:.25s}
+.goal .field:focus-within{background:var(--card2);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
+.goal input{width:100%;background:none;border:0;outline:0;padding:20px 0;font-size:17px}
+.goal.done input{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--faint)}
+.goal input::placeholder{color:var(--faint)}
+.mark{flex:none;width:58px;border-radius:20px;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--dim);transition:.25s}
+.mark span{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.mark:disabled{opacity:.4}
+.mark.on{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink)}
+.mark.on span{border:0;background:rgba(255,255,255,.35);font-size:20px}
+.mark:active:not(:disabled){transform:scale(.94)}
+
+.eve{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eve .l{min-width:0}.eve b{font-size:16px}
+.eve input[type=time]{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink);font-weight:700;font-size:20px;border:0;border-radius:16px;padding:10px 12px;color-scheme:light}
+.banner{border-radius:20px;padding:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 28%,transparent),color-mix(in srgb,var(--accent-deep) 22%,transparent));border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* progress */
+.month{display:flex;align-items:center;justify-content:space-between;padding-top:4px}
+.month h2{font-size:22px;font-weight:700;text-transform:capitalize}
+.month .iconbtn{width:38px;height:38px;font-size:18px}
+.month .iconbtn:disabled{opacity:.3}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wd{text-align:center;font-size:12px;color:var(--faint);padding-bottom:2px}
+.cell{aspect-ratio:1;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:15px;font-weight:600;color:var(--dim);position:relative}
+.cell.has{color:var(--text)}
+.cell.full{color:var(--ink)}
+.cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.sel{outline:2px solid #fff;outline-offset:1px}
+.cell.blank{background:none}
+.cell.plan::after{content:"";position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.cell.off{opacity:.3;pointer-events:none}
+.legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:12px;color:var(--faint)}
+.legend i{width:14px;height:14px;border-radius:5px;display:block}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border-radius:18px;padding:14px}
+.stat b{display:block;font-size:26px;font-weight:700;margin-top:4px}
+.stat span{font-size:13px;color:var(--dim)}
+.stat.gold b{color:var(--gold)} .stat.gold{background:linear-gradient(160deg,rgba(255,199,71,.22),rgba(255,160,60,.10));border:1px solid rgba(255,199,71,.35)}
+.daylist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.daylist div{display:flex;align-items:center;gap:10px;font-size:15px}
+.daylist svg{color:var(--faint);font-size:18px}
+.daylist .d svg{color:var(--accent)}
+h3.sec{font-size:18px;font-weight:700}
+
+/* profile */
+.hero{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding-top:22px}
+.avatar{width:104px;height:104px;border-radius:50%;background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink);display:grid;place-items:center;font-size:44px;font-weight:700;overflow:hidden;box-shadow:0 0 36px color-mix(in srgb,var(--accent) 45%,transparent);position:relative;cursor:pointer}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.lvl{font-size:13px;font-weight:600;color:var(--ink);background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));border-radius:99px;padding:4px 12px}
+.bar{height:8px;border-radius:9px;background:var(--card2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent-top),var(--accent-deep));transition:width .5s}
+.link{color:var(--accent);font-size:14px;font-weight:600}
+.awards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.award{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;opacity:.55}
+.award.on{opacity:1;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 22%,transparent),var(--card))}
+.award .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--card2);color:var(--faint)}
+.award.on .ic{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink)}
+.award b{font-size:15px}.award p{font-size:12.5px;color:var(--dim)}
+.medalbig{display:flex;gap:14px;align-items:center}
+.medal{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:34px;flex:none;border:2px dashed var(--line);color:var(--faint)}
+.medal.on{border:0;background:radial-gradient(circle at 35% 30%,#fff3b8,var(--gold) 55%,#d98a1c);color:#6a3d06;box-shadow:0 0 30px rgba(255,199,71,.45)}
+.medals9{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:14px;margin-top:16px}
+.medals9 i{aspect-ratio:1;border-radius:50%;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--faint);font-size:20px;font-style:normal}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.row2:first-of-type{border-top:0}
+.fld{width:100%;background:var(--card);border:0;border-radius:14px;padding:12px 14px;outline:0;font-size:16px}
+select.fld{appearance:none;-webkit-appearance:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border-radius:99px;background:var(--card);font-size:14px;color:var(--dim)}
+.chip.on{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink);font-weight:600}
+.langrow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid var(--line);width:100%;text-align:left;font-size:17px}
+.langrow:first-child{border-top:0}
+.langrow svg{color:var(--accent);font-size:20px}
+
+/* sleep */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 22px}
+.empty .ic{font-size:40px;color:var(--accent)}
+
+/* values */
+.vrow{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:20px;padding:10px 10px 10px 12px}
+.vnum{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);display:grid;place-items:center;font-weight:700;color:var(--accent)}
+.vrow textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;font:inherit;font-size:17px;color:var(--text);padding:8px 0;line-height:1.3;overflow:hidden}
+.vrow textarea::placeholder{color:var(--faint)}
+.count{flex:none;display:flex;align-items:center;gap:6px;border-radius:99px;padding:8px 12px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-weight:700;font-size:15px}
+.count:disabled{opacity:.3}
+.pin{display:flex;flex-direction:column;align-items:center;gap:20px;padding-top:44px;text-align:center}
+.pin .dots{display:flex;gap:16px;height:18px}
+.pin .dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--faint);transition:.15s}
+.pin .dots i.on{background:var(--accent);border-color:var(--accent)}
+.pin .dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.keys button{height:72px;border-radius:50%;background:var(--card);font-size:26px;font-weight:600}
+.keys button:active{background:var(--card2)}
+.keys .nop{visibility:hidden}
+.err{color:#ff8f8f;font-size:14px;min-height:20px}
+.pbtn{background:linear-gradient(160deg,var(--accent-top),var(--accent-deep));color:var(--ink);font-weight:700;border-radius:16px;padding:14px 22px;font-size:17px}
+.deed{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:12px 12px 12px 14px}
+.deed p{flex:1;min-width:0;overflow-wrap:anywhere}
+.deed button{color:var(--faint);font-size:13px}
+.addrow{display:flex;gap:10px}
+.addrow input{flex:1;min-width:0;background:var(--card);border:0;border-radius:16px;padding:14px 16px;outline:0;font-size:16px}
+details{background:var(--card);border-radius:16px;padding:14px 16px}
+details summary{cursor:pointer;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details ol{margin:10px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+details small{color:var(--dim)}
+.back{display:flex;align-items:center;gap:4px;color:var(--accent);font-weight:600;padding-top:16px}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,6,18,.6)}
+.sheet{width:100%;max-width:520px;max-height:92%;overflow:auto;background:var(--night);border-radius:26px 26px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-bottom:0;animation:up .3s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet .grab{width:38px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.dlg{align-items:center}
+.dlg .box{width:min(340px,88%);background:#1c1f45;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.dlg .box button{border-radius:14px;padding:13px;background:var(--card2);font-weight:600}
+.fs{position:fixed;inset:0;z-index:300;background:var(--night);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.fs h1{font-size:30px}
+.fs input.fld{max-width:340px;text-align:center;font-size:19px;padding:15px}
+.fs .langs{width:100%;max-width:340px;background:var(--card);border-radius:20px;padding:4px 18px}
+.gates{position:fixed;inset:0;z-index:400;pointer-events:none}
+.gates .h{position:absolute;top:0;bottom:0;width:50.2%;background:var(--night);transition:transform 1.5s cubic-bezier(.7,0,.3,1)}
+.gates .l{left:0}.gates .r{right:0}
+.gates.open .l{transform:translateX(-101%)}.gates.open .r{transform:translateX(101%)}
+.gates .dot{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--accent-top);box-shadow:0 0 22px 6px color-mix(in srgb,var(--accent) 60%,transparent);opacity:0;transition:opacity 1s}
+.gates .cut{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(var(--accent-top),var(--accent-top));transform:scaleY(0);transition:transform .6s ease-in-out;box-shadow:0 0 14px 2px color-mix(in srgb,var(--accent) 60%,transparent)}
+.gates.show .dot{opacity:1}.gates.cutting .cut{transform:scaleY(1)}
+.gates.open .dot,.gates.open .cut{opacity:0;transition:opacity .4s}
+.gates .hi{position:absolute;left:0;right:0;top:calc(50% + 34px);text-align:center;font-size:26px;font-weight:700;opacity:0;transition:opacity 1s;padding:0 20px}
+.gates.show .hi{opacity:1}.gates.cutting .hi,.gates.open .hi{opacity:0;transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.gates .h{transition-duration:.01s}}
+
+/* goal star */
+.goal .field{gap:6px}
+.goal input{flex:1;min-width:0;width:auto}
+.star{flex:none;width:34px;align-self:stretch;display:grid;place-items:center;font-size:18px;color:rgba(255,255,255,.28);margin-right:-8px}
+.star.on{color:var(--gold)}.star.on svg.i{fill:currentColor}
+.star:disabled{visibility:hidden}
+.goal.main .field{box-shadow:0 0 0 1.5px rgba(255,199,71,.55)}
+.goal.main.done .field{box-shadow:0 0 0 1.5px rgba(255,199,71,.95)}
+
+/* sleep */
+.sky .txt b.lite{font-weight:300;font-family:Georgia,"Times New Roman",serif;font-size:28px;line-height:1.15}
+.ci{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:linear-gradient(160deg,var(--accent-top),var(--accent));color:var(--ink)}
+.ci.big{width:84px;height:84px;font-size:36px}
+.ready{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:22px;padding:14px 16px}
+.ready .tx{flex:1;min-width:0}.ready b{display:block;font-size:17px}.ready small{display:block;color:var(--dim);font-size:14px;margin-top:2px}
+.ready>svg{font-size:15px;color:var(--faint)}
+.ready.compact{gap:10px;padding:10px 12px;border-radius:18px}
+.ready.compact .ci{width:34px;height:34px;font-size:17px}.ready.compact b{font-size:15px}
+.srow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border-radius:22px;padding:14px 16px}
+.srow .tx{flex:1;min-width:0}.srow b{display:block;font-size:17px}.srow small{display:block;color:var(--dim);font-size:14px;margin-top:2px}
+.srow .mn{display:flex;flex-direction:column;align-items:flex-end;gap:6px;color:var(--dim);font-size:13px;font-weight:600}
+.srow .mn svg{color:var(--faint);font-size:14px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;margin-top:14px}
+.wk i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:600;background:var(--card);color:var(--faint)}
+.wk i.on{background:var(--accent);color:var(--ink)}
+.wk i.td{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:16px}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-size:16px}
+.stepper b{min-width:44px;text-align:center;color:var(--accent);font-variant-numeric:tabular-nums}
+
+/* sleep player */
+.player{position:fixed;inset:0;z-index:250;background:linear-gradient(#12142f,#05061a);display:flex;flex-direction:column;align-items:center;
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-left,0px)) calc(26px + env(safe-area-inset-bottom,0px));overflow:auto}
+.ptop{width:100%;max-width:520px;display:flex;justify-content:space-between;gap:8px}
+.pb{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:17px}
+.pb.on{background:var(--accent);color:var(--ink)}
+.pbody{flex:1;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.plabel{font-size:13px;font-weight:600;color:var(--faint);margin-bottom:-8px}
+.pchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pchip{padding:9px 14px;border-radius:99px;background:rgba(255,255,255,.1);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.pchip.on{background:var(--accent);color:var(--ink)}
+.pbtn.wide{width:100%;max-width:420px;margin-top:6px}
+.pcv{width:min(100%,340px);height:340px;display:block}
+.pcap{min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+.pc1{font-family:Georgia,"Times New Roman",serif;font-size:32px;font-weight:600;line-height:1.15}
+.pc1.small{font-size:22px;font-weight:500}
+.pc2{font-size:20px;font-weight:500;color:var(--dim);font-variant-numeric:tabular-nums}
+.pprog{width:100%;max-width:420px}
+.ptimes{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);margin-top:6px;font-variant-numeric:tabular-nums}
+.round{width:74px;height:74px;border-radius:50%;background:var(--accent);color:var(--ink);font-size:28px;display:grid;place-items:center}
+.done-moon{font-size:54px;color:var(--accent)}
+.pmenu{position:fixed;right:max(20px,env(safe-area-inset-right,0px));top:calc(62px + env(safe-area-inset-top,0px));z-index:260;background:#1c1f45;border:1px solid var(--line);border-radius:18px;padding:6px;display:flex;flex-direction:column;min-width:190px}
+.pmenu button{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;text-align:left;font-size:15px}
+.pmenu button span{flex:1}.pmenu button.on{color:var(--accent)}
+</style>
+</head><body>
+
+<div id="app">
+  <section class="page" id="p0"></section>
+  <section class="page" id="p1"></section>
+  <section class="page" id="p2"></section>
+  <section class="page" id="p3"></section>
+  <section class="page" id="p4"></section>
+</div>
+<nav><div class="navbar" id="nav"></div></nav>
+<div id="layer"></div>
+
+<script>
+const I18N = {"Chapter %d": ["Период %d", "第 %d 阶段", "Période %d", "दौर %d"], "Delete": ["Удалить", "删除", "Supprimer", "हटाएँ"], "Deeds that confirm it: %d": ["Дел, подтверждающих ценность: %d", "印证它的行动：%d", "Actions qui la confirment : %d", "इसकी पुष्टि करने वाले कार्य: %d"], "Write down the good you did for this value.": ["Запиши, что хорошего ты сделал ради этой ценности.", "记下你为这个价值观做的好事。", "Note le bien que tu as fait pour cette valeur.", "इस मूल्य के लिए आपने जो अच्छा किया, उसे लिखें।"], "What good did you do?": ["Что хорошего ты сделал?", "你做了什么好事？", "Qu’as-tu fait de bien ?", "आपने क्या अच्छा किया?"], "Add": ["Добавить", "添加", "Ajouter", "जोड़ें"], "Good deeds": ["Хорошие дела", "好事", "Bonnes actions", "अच्छे कार्य"], "Your current values and deeds are saved in the history. The counters start again.": ["Текущие ценности и дела сохранятся в истории, а счётчики начнутся заново.", "当前的价值观和行动会存入历史记录，计数将重新开始。", "Tes valeurs et actions actuelles seront gardées dans l’historique, et les compteurs repartiront de zéro.", "आपके मौजूदा मूल्य और कार्य इतिहास में सहेजे जाएँगे, और गिनती फिर से शुरू होगी।"], "Face ID is off for Daybreak. Allow it in Settings → Daybreak, or use your passcode.": ["Face ID выключен для Daybreak. Разреши его в Настройки → Daybreak или используй код-пароль.", "Daybreak 的面容 ID 已关闭。请在“设置”→ Daybreak 中允许，或使用密码。", "Face ID est désactivé pour Daybreak. Autorise-le dans Réglages → Daybreak, ou utilise ton code.", "Daybreak के लिए Face ID बंद है। इसे सेटिंग्स → Daybreak में चालू करें या पासकोड इस्तेमाल करें।"], "Values": ["Ценности", "价值观", "Valeurs", "मूल्य"], "What matters most": ["Что важнее всего", "最重要的事", "Ce qui compte le plus", "सबसे ज़रूरी क्या है"], "Your five life priorities for this chapter.": ["Твои пять жизненных приоритетов на этот период.", "你这一阶段的五个人生优先事项。", "Tes cinq priorités de vie pour cette période.", "इस दौर के लिए आपकी पाँच जीवन-प्राथमिकताएँ।"], "Your values are private": ["Твои ценности под защитой", "你的价值观受到保护", "Tes valeurs sont protégées", "आपके मूल्य सुरक्षित हैं"], "Unlock with Face ID or your passcode.": ["Открой с помощью Face ID или код-пароля.", "使用面容 ID 或密码解锁。", "Déverrouille avec Face ID ou ton code.", "Face ID या पासकोड से खोलें।"], "Unlock": ["Открыть", "解锁", "Déverrouiller", "खोलें"], "Unlock your values": ["Открыть твои ценности", "解锁你的价值观", "Déverrouiller tes valeurs", "अपने मूल्य खोलें"], "Set a passcode on your iPhone to protect your values.": ["Установи код-пароль на iPhone, чтобы защитить ценности.", "请在 iPhone 上设置密码以保护你的价值观。", "Définis un code sur ton iPhone pour protéger tes valeurs.", "अपने मूल्यों की सुरक्षा के लिए iPhone पर पासकोड सेट करें।"], "Write a value": ["Напиши ценность", "写下一个价值观", "Écris une valeur", "एक मूल्य लिखें"], "Since %@": ["С %@", "自 %@ 起", "Depuis le %@", "%@ से"], "Start a new chapter": ["Начать новый период", "开启新阶段", "Commencer une nouvelle période", "नया दौर शुरू करें"], "Your current values are saved in the history, and you can change them.": ["Текущие ценности сохранятся в истории, а ты сможешь их изменить.", "当前的价值观会存入历史记录，你可以继续修改。", "Tes valeurs actuelles seront gardées dans l’historique, et tu pourras les modifier.", "आपके मौजूदा मूल्य इतिहास में सहेजे जाएँगे, और आप उन्हें बदल सकेंगे।"], "Previous chapters": ["Прошлые периоды", "过去的阶段", "Périodes passées", "पिछले दौर"], "Lock": ["Закрыть", "锁定", "Verrouiller", "बंद करें"], "Plan ahead": ["Планирование", "提前计划", "Planifier", "पहले से योजना"], "Pick a day up to two months ahead and write its goals.": ["Выбери день в пределах двух месяцев и запиши его цели.", "选择未来两个月内的某一天，写下它的目标。", "Choisis un jour dans les deux prochains mois et écris ses objectifs.", "अगले दो महीनों में कोई दिन चुनें और उसके लक्ष्य लिखें।"], "Goals you write here will appear on that day.": ["Цели, записанные здесь, появятся в этот день.", "在这里写下的目标会在当天出现。", "Les objectifs écrits ici apparaîtront ce jour-là.", "यहाँ लिखे लक्ष्य उसी दिन दिखाई देंगे।"], "Sleep": ["Сон", "睡眠", "Sommeil", "नींद"], "Wind down for the night.": ["Расслабься перед сном.", "睡前放松一下。", "Détends-toi avant de dormir.", "रात के लिए खुद को शांत करें।"], "Techniques are coming soon": ["Техники скоро появятся", "技巧即将上线", "Les techniques arrivent bientôt", "तकनीकें जल्द आ रही हैं"], "Breathing exercises and ways to relax before sleep will appear here.": ["Здесь появятся дыхательные упражнения и способы расслабиться перед сном.", "这里将出现睡前的呼吸练习和放松方法。", "Les exercices de respiration et les astuces de détente avant le sommeil apparaîtront ici.", "यहाँ सोने से पहले साँस के अभ्यास और आराम के तरीके दिखाई देंगे।"], "%d min": ["%d мин", "%d 分钟", "%d min", "%d मिनट"], "Steps": ["Шаги", "步骤", "Étapes", "चरण"], "Medals": ["Медали", "奖章", "Médailles", "पदक"], "One year with Daybreak": ["Год с Daybreak", "与 Daybreak 相伴一年", "Un an avec Daybreak", "Daybreak के साथ एक साल"], "Open the app on at least %d days within a year.": ["Заходи в приложение минимум %d дней за год.", "一年内至少打开应用 %d 天。", "Ouvre l’app au moins %d jours sur une année.", "एक साल में कम से कम %d दिन ऐप खोलें।"], "%d of %d days": ["%d из %d дней", "%d/%d 天", "%d jours sur %d", "%2$d में से %1$d दिन"], "More medals soon": ["Скоро появятся новые медали", "更多奖章即将到来", "D’autres médailles bientôt", "और पदक जल्द आएंगे"], "How did your day go?": ["Как прошёл твой день?", "今天过得怎么样？", "Comment s’est passée ta journée ?", "आज का दिन कैसा रहा?"], "Mark the goals you achieved today.": ["Отметь цели, которых ты достиг сегодня.", "标记你今天完成的目标。", "Coche les objectifs atteints aujourd’hui.", "आज जो लक्ष्य पूरे किए, उन्हें चिह्नित करें।"], "Welcome to Daybreak": ["Добро пожаловать в Daybreak", "欢迎来到 Daybreak", "Bienvenue sur Daybreak", "Daybreak में आपका स्वागत है"], "What should I call you?": ["Как тебя называть?", "我该怎么称呼你？", "Comment dois-je t’appeler ?", "मैं आपको क्या कहकर बुलाऊँ?"], "Your name": ["Твоё имя", "你的名字", "Ton prénom", "आपका नाम"], "Continue": ["Продолжить", "继续", "Continuer", "जारी रखें"], "Hello!": ["Привет!", "你好！", "Bonjour !", "नमस्ते!"], "Hello, %@!": ["Привет, %@!", "你好，%@！", "Bonjour, %@ !", "नमस्ते, %@!"], "Goals": ["Цели", "目标", "Objectifs", "लक्ष्य"], "Progress": ["Прогресс", "进度", "Progrès", "प्रगति"], "Profile": ["Профиль", "我的", "Profil", "प्रोफ़ाइल"], "Five things for today": ["Пять дел на сегодня", "今天的五件事", "Cinq choses pour aujourd’hui", "आज के पाँच काम"], "Notifications are off. Turn them on in Settings": ["Уведомления выключены. Включи их в Настройках", "通知已关闭。请在“设置”中开启", "Les notifications sont désactivées. Active-les dans Réglages", "सूचनाएँ बंद हैं। उन्हें सेटिंग्स में चालू करें"], "Your journey": ["Твой путь", "你的旅程", "Ton parcours", "आपकी यात्रा"], "A little progress every day.": ["Понемногу вперёд каждый день.", "每天进步一点点。", "Un petit progrès chaque jour.", "हर दिन थोड़ी प्रगति।"], "Less": ["Меньше", "少", "Moins", "कम"], "More": ["Больше", "多", "Plus", "ज़्यादा"], "Monthly overview": ["Итоги месяца", "本月概览", "Bilan du mois", "मासिक सारांश"], "Completion": ["Выполнение", "完成率", "Réussite", "पूर्णता"], "Active days": ["Активные дни", "活跃天数", "Jours actifs", "सक्रिय दिन"], "Successful days": ["Удачные дни", "成功的天数", "Jours réussis", "सफल दिन"], "Best streak": ["Лучшая серия", "最长连续", "Meilleure série", "सर्वश्रेष्ठ स्ट्रीक"], "completed": ["выполнено", "已完成", "accompli", "पूर्ण"], "No goals were written on this day.": ["В этот день цели не записывались.", "这一天没有写下目标。", "Aucun objectif n’a été écrit ce jour-là.", "इस दिन कोई लक्ष्य नहीं लिखा गया।"], "All five done!": ["Все пять готово!", "五个全部完成！", "Les cinq sont faits !", "पाँचों पूरे!"], "%d of 5 done": ["%d из 5 выполнено", "已完成 %d/5", "%d sur 5 faits", "5 में से %d पूरे"], "Write a goal": ["Напиши цель", "写下一个目标", "Écris un objectif", "एक लक्ष्य लिखें"], "Female": ["Женский", "女", "Femme", "महिला"], "Male": ["Мужской", "男", "Homme", "पुरुष"], "Other": ["Другой", "其他", "Autre", "अन्य"], "Prefer not to say": ["Не указывать", "不透露", "Je préfère ne pas le dire", "बताना नहीं चाहते"], "First light": ["Первый свет", "第一缕光", "Première lueur", "पहली किरण"], "Write your first goal.": ["Запиши свою первую цель.", "写下你的第一个目标。", "Écris ton premier objectif.", "अपना पहला लक्ष्य लिखें।"], "First sun": ["Первое солнце", "第一轮太阳", "Premier soleil", "पहला सूरज"], "Complete your first goal.": ["Выполни свою первую цель.", "完成你的第一个目标。", "Atteins ton premier objectif.", "अपना पहला लक्ष्य पूरा करें।"], "Full sunrise": ["Полный рассвет", "完整的日出", "Plein lever de soleil", "पूरा सूर्योदय"], "Complete all five goals in one day.": ["Выполни все пять целей за один день.", "一天内完成全部五个目标。", "Atteins les cinq objectifs en une seule journée.", "एक ही दिन में पाँचों लक्ष्य पूरे करें।"], "Three days": ["Три дня", "三天", "Trois jours", "तीन दिन"], "Write goals three days in a row.": ["Записывай цели три дня подряд.", "连续三天写下目标。", "Écris tes objectifs trois jours de suite.", "लगातार तीन दिन लक्ष्य लिखें।"], "Week of light": ["Неделя света", "光明的一周", "Semaine de lumière", "रोशनी का सप्ताह"], "Write goals seven days in a row.": ["Записывай цели семь дней подряд.", "连续七天写下目标。", "Écris tes objectifs sept jours de suite.", "लगातार सात दिन लक्ष्य लिखें।"], "Month of sun": ["Месяц солнца", "阳光的一个月", "Mois de soleil", "सूरज का महीना"], "Write goals thirty days in a row.": ["Записывай цели тридцать дней подряд.", "连续三十天写下目标。", "Écris tes objectifs trente jours de suite.", "लगातार तीस दिन लक्ष्य लिखें।"], "Steady": ["Стабильность", "稳扎稳打", "Régulier", "नियमित"], "Complete 25 goals.": ["Выполни 25 целей.", "完成 25 个目标。", "Atteins 25 objectifs.", "25 लक्ष्य पूरे करें।"], "Centurion": ["Сотник", "百战之师", "Centurion", "शतकवीर"], "Complete 100 goals.": ["Выполни 100 целей.", "完成 100 个目标。", "Atteins 100 objectifs.", "100 लक्ष्य पूरे करें।"], "Shining": ["Сияние", "闪耀", "Rayonnant", "चमकदार"], "Have 10 days with all five goals complete.": ["Проведи 10 дней, выполнив все пять целей.", "有 10 天完成了全部五个目标。", "Compte 10 jours où les cinq objectifs sont atteints.", "ऐसे 10 दिन पाएँ जब पाँचों लक्ष्य पूरे हों।"], "Daybreaker": ["Покоритель рассвета", "破晓者", "Maître de l’aube", "भोर का विजेता"], "Complete 250 goals.": ["Выполни 250 целей.", "完成 250 个目标。", "Atteins 250 objectifs.", "250 लक्ष्य पूरे करें।"], "Your profile is stored only on this iPhone.": ["Твой профиль хранится только на этом iPhone.", "你的资料仅保存在这台 iPhone 上。", "Ton profil est stocké uniquement sur cet iPhone.", "आपकी प्रोफ़ाइल केवल इसी iPhone पर सहेजी जाती है।"], "Choose another photo": ["Выбрать другое фото", "选择其他照片", "Choisir une autre photo", "दूसरी फ़ोटो चुनें"], "Remove photo": ["Удалить фото", "移除照片", "Supprimer la photo", "फ़ोटो हटाएँ"], "Your profile": ["Твой профиль", "你的资料", "Ton profil", "आपकी प्रोफ़ाइल"], "Level %d": ["Уровень %d", "等级 %d", "Niveau %d", "स्तर %d"], "Achieved": ["Выполнено", "已达成", "Réalisés", "पूरे किए"], "Perfect days": ["Идеальные дни", "完美的日子", "Jours parfaits", "परफ़ेक्ट दिन"], "Personal info": ["Личные данные", "个人信息", "Infos personnelles", "व्यक्तिगत जानकारी"], "Awards": ["Награды", "奖励", "Récompenses", "पुरस्कार"], "%d of %d": ["%d из %d", "%d/%d", "%d sur %d", "%2$d में से %1$d"], "Earned": ["Получено", "已获得", "Obtenu", "प्राप्त"], "Name": ["Имя", "姓名", "Prénom", "नाम"], "E-mail": ["Эл. почта", "电子邮件", "E-mail", "ई-मेल"], "Gender": ["Пол", "性别", "Genre", "लिंग"], "Only you can see this. It stays on this iPhone.": ["Это видишь только ты. Данные остаются на этом iPhone.", "只有你能看到这些信息，它们只保存在这台 iPhone 上。", "Toi seul peux voir ça. Les données restent sur cet iPhone.", "इसे केवल आप देख सकते हैं। यह इसी iPhone पर रहता है।"], "Done": ["Готово", "完成", "Terminé", "हो गया"], "Evening check": ["Вечерняя проверка", "晚间回顾", "Bilan du soir", "शाम की समीक्षा"], "When should I ask how your day went?": ["Когда спросить, как прошёл твой день?", "我该在什么时候问你今天过得如何？", "Quand dois-je te demander comment s’est passée ta journée ?", "मैं कब पूछूँ कि आपका दिन कैसा रहा?"], "Write your five goals": ["Запиши пять целей", "写下你的五个目标", "Écris tes cinq objectifs", "अपने पाँच लक्ष्य लिखें"], "Widget has no App Group": ["У виджета нет App Group", "小组件没有 App Group", "Le widget n’a pas d’App Group", "विजेट में App Group नहीं है"], "All done. What a day! %@": ["Всё выполнено. Какой день! %@", "全部完成，了不起的一天！%@", "Tout est fait. Quelle journée ! %@", "सब पूरा! क्या दिन रहा! %@"], "%d of %d done": ["%d из %d выполнено", "已完成 %d/%d", "%d sur %d faits", "%2$d में से %1$d पूरे"], "All done %@": ["Всё готово %@", "全部完成 %@", "Tout est fait %@", "सब पूरा %@"], "Today": ["Сегодня", "今天", "Aujourd’hui", "आज"], "Today's goals": ["Цели на сегодня", "今日目标", "Objectifs du jour", "आज के लक्ष्य"], "Five circles light up as you finish your goals. Tap one to mark it.": ["Пять кружков загораются по мере выполнения целей. Нажми на кружок, чтобы отметить цель.", "完成目标时，五个圆圈会依次亮起。点按圆圈即可标记。", "Cinq cercles s’illuminent à mesure que tu accomplis tes objectifs. Touche-en un pour le cocher.", "लक्ष्य पूरे करते ही पाँच गोले जगमगाते हैं। चिह्नित करने के लिए किसी गोले को छुएँ।"], "Language": ["Язык", "语言", "Langue", "भाषा"], "Choose your language": ["Выбери язык", "选择语言", "Choisis ta langue", "अपनी भाषा चुनें"], "Set a passcode": ["Задай код-пароль", "设置密码", "Définis un code", "पासकोड सेट करें"], "Enter your passcode": ["Введи код-пароль", "输入密码", "Saisis ton code", "पासकोड दर्ज करें"], "Repeat the passcode": ["Повтори код-пароль", "再次输入密码", "Répète le code", "पासकोड दोहराएँ"], "Passcodes do not match": ["Коды не совпали", "两次密码不一致", "Les codes ne correspondent pas", "पासकोड मेल नहीं खाते"], "Wrong passcode": ["Неверный код-пароль", "密码错误", "Code incorrect", "गलत पासकोड"], "Close": ["Закрыть", "关闭", "Fermer", "बंद करें"], "Cancel": ["Отмена", "取消", "Annuler", "रद्द करें"], "Your data is stored only in this browser.": ["Твои данные хранятся только в этом браузере.", "你的数据仅保存在此浏览器中。", "Tes données sont stockées uniquement dans ce navigateur.", "आपका डेटा केवल इसी ब्राउज़र में सहेजा जाता है।"], "Reminders appear while this page is open.": ["Напоминание появляется, пока страница открыта.", "页面打开时会显示提醒。", "Le rappel s’affiche tant que la page est ouverte.", "पेज खुला होने पर ही रिमाइंडर दिखता है।"]};
+Object.assign(I18N,{"Count the stars": ["Считай звёзды", "数星星", "Compte les étoiles", "तारे गिनें"], "Relax your arms and hands.": ["Расслабь руки и ладони.", "放松手臂和双手。", "Détends tes bras et tes mains.", "बाहों और हाथों को शिथिल करें।"], "Sessions: %d": ["Сессий: %d", "次数：%d", "Séances : %d", "सत्र: %d"], "Switching sides calms the mind and steadies the breath.": ["Смена сторон успокаивает ум и выравнивает дыхание.", "左右交替能让心境平静、呼吸平稳。", "Alterner les côtés calme l'esprit et stabilise le souffle.", "बारी-बारी से दोनों ओर साँस लेना मन को शांत और श्वास को स्थिर करता है।"], "Rest well.": ["Спокойной ночи.", "晚安，好梦。", "Repose-toi bien.", "आराम से सोएँ।"], "Hold": ["Задержка", "屏住呼吸", "Retiens", "रोकें"], "Watch the sky and count slowly. Thoughts drift away.": ["Смотри на небо и медленно считай. Мысли уплывают.", "看着天空慢慢数。思绪会随之飘走。", "Regarde le ciel et compte lentement. Les pensées s'envolent.", "आसमान को देखें और धीरे-धीरे गिनें। विचार दूर बह जाते हैं।"], "Pursed lip breathing": ["Дыхание через сжатые губы", "缩唇呼吸", "Respiration lèvres pincées", "होंठ सिकोड़कर श्वास"], "Start": ["Начать", "开始", "Commencer", "शुरू करें"], "Breathe in and out with the rolling sea.": ["Дыши в такт накатывающему морю.", "随着海浪的起伏呼吸。", "Respire au rythme de la mer qui roule.", "लहराते समुद्र के साथ साँस लें और छोड़ें।"], "This week": ["На этой неделе", "本周", "Cette semaine", "इस सप्ताह"], "About %d breaths a minute": ["Около %d вдохов в минуту", "每分钟约 %d 次呼吸", "Environ %d respirations par minute", "लगभग %d साँसें प्रति मिनट"], "Hold for 4 seconds.": ["Задержи на 4 секунды.", "屏住 4 秒。", "Retiens pendant 4 secondes.", "4 सेकंड तक रोकें।"], "Breathe in for 5 seconds.": ["Вдохни на 5 секунд.", "吸气 5 秒。", "Inspire pendant 5 secondes.", "5 सेकंड तक साँस लें।"], "Breathe out as it rolls back.": ["Выдыхай, пока она откатывается.", "随着海浪退去，呼气。", "Expire quand elle se retire.", "लहर लौटने पर साँस छोड़ें।"], "Breathe out": ["Выдох", "呼气", "Expire", "साँस छोड़ें"], "Sit or lie down comfortably.": ["Удобно сядь или ляг.", "舒适地坐下或躺下。", "Installe-toi confortablement, assis ou allongé.", "आराम से बैठें या लेट जाएँ।"], "Breathe in as the wave rises.": ["Вдыхай, пока волна поднимается.", "随着海浪涨起，吸气。", "Inspire quand la vague monte.", "लहर उठने पर साँस लें।"], "Pause": ["Пауза", "暂停", "Pause", "विराम"], "Relax every part of your body, from head to toe.": ["Расслабь каждую часть тела, от головы до ног.", "从头到脚放松身体的每个部分。", "Détends chaque partie du corps, de la tête aux pieds.", "सिर से पैर तक शरीर के हर हिस्से को शिथिल करें।"], "Rain": ["Дождь", "雨声", "Pluie", "बारिश"], "Five seconds in, five seconds out. About five breaths a minute.": ["Пять секунд вдох, пять секунд выдох. Около пяти вдохов в минуту.", "吸气五秒，呼气五秒。每分钟约五次呼吸。", "Cinq secondes d'inspiration, cinq d'expiration. Environ cinq respirations par minute.", "पाँच सेकंड साँस लें, पाँच सेकंड छोड़ें। लगभग पाँच साँसें प्रति मिनट।"], "Soft chord": ["Мягкий аккорд", "柔和和弦", "Accord doux", "कोमल स्वर"], "Lie down and close your eyes.": ["Ляг и закрой глаза.", "躺下，闭上眼睛。", "Allonge-toi et ferme les yeux.", "लेट जाएँ और आँखें बंद करें।"], "Release your neck and shoulders.": ["Расслабь шею и плечи.", "放松颈部和肩膀。", "Relâche ta nuque et tes épaules.", "गर्दन और कंधों को ढीला छोड़ें।"], "Breathe out slowly for 4 seconds.": ["Медленно выдохни на 4 секунды.", "缓慢呼气 4 秒。", "Expire lentement pendant 4 secondes.", "4 सेकंड तक धीरे-धीरे साँस छोड़ें।"], "A new star lights up every few seconds.": ["Каждые несколько секунд загорается новая звезда.", "每隔几秒就会亮起一颗新星。", "Une nouvelle étoile s'allume toutes les quelques secondes.", "हर कुछ सेकंड में एक नया तारा चमकता है।"], "Soften your chest and belly.": ["Смягчи грудь и живот.", "让胸口和腹部松软下来。", "Adoucis ta poitrine et ton ventre.", "छाती और पेट को नरम होने दें।"], "Let your hips and legs grow heavy.": ["Пусть бёдра и ноги станут тяжёлыми.", "让臀部和双腿变得沉重。", "Laisse tes hanches et tes jambes devenir lourdes.", "कूल्हों और पैरों को भारी होने दें।"], "A slow rhythm that calms the nervous system.": ["Медленный ритм, который успокаивает нервную систему.", "缓慢的节奏，让神经系统平静下来。", "Un rythme lent qui apaise le système nerveux.", "एक धीमी लय जो तंत्रिका तंत्र को शांत करती है।"], "Breathe in through the right, close it, and breathe out through the left.": ["Вдохни через правую, закрой её и выдохни через левую.", "用右鼻孔吸气，按住它，再用左鼻孔呼气。", "Inspire par la droite, ferme-la et expire par la gauche.", "दाएँ से साँस लें, उसे बंद करें और बाएँ से साँस छोड़ें।"], "Breathe in for 4 seconds.": ["Вдохни на 4 секунды.", "吸气 4 秒。", "Inspire pendant 4 secondes.", "4 सेकंड तक साँस लें।"], "Breathe in through your nose for 4 seconds.": ["Вдохни через нос на 4 секунды.", "用鼻子吸气 4 秒。", "Inspire par le nez pendant 4 secondes.", "नाक से 4 सेकंड तक साँस लें।"], "Make the out-breath a little longer than the in-breath.": ["Сделай выдох чуть длиннее вдоха.", "让呼气比吸气稍长一些。", "Fais l'expiration un peu plus longue que l'inspiration.", "साँस छोड़ना साँस लेने से थोड़ा लंबा रखें।"], "Ready for sleep": ["Готов ко сну", "准备睡觉", "Prêt à dormir", "सोने के लिए तैयार"], "Music box": ["Музыкальная шкатулка", "音乐盒", "Boîte à musique", "म्यूज़िक बॉक्स"], "Breathe out slowly through your mouth for 8 seconds.": ["Медленно выдохни через рот на 8 секунд.", "用嘴巴缓慢呼气 8 秒。", "Expire lentement par la bouche pendant 8 secondes.", "मुँह से धीरे-धीरे 8 सेकंड तक साँस छोड़ें।"], "Count each one quietly.": ["Тихо считай каждую.", "默默地数每一颗。", "Compte chacune en silence.", "हर एक को चुपचाप गिनें।"], "Imagine lying on a quiet beach at night.": ["Представь, что лежишь на тихом пляже ночью.", "想象自己在夜晚安静的海滩上躺着。", "Imagine-toi allongé sur une plage tranquille, la nuit.", "कल्पना करें कि आप रात में शांत समुद्र तट पर लेटे हैं।"], "Wind down for the night": ["Расслабься перед сном", "睡前放松一下", "Détends-toi avant de dormir", "रात के लिए खुद को शांत करें"], "A long, gentle exhale slows your breathing.": ["Длинный мягкий выдох замедляет дыхание.", "悠长轻柔的呼气能让呼吸变慢。", "Une longue expiration douce ralentit la respiration.", "लंबी, कोमल साँस छोड़ना श्वास को धीमा करता है।"], "Close your right nostril with your thumb. Breathe in through the left.": ["Закрой правую ноздрю большим пальцем. Вдохни через левую.", "用拇指按住右鼻孔，用左鼻孔吸气。", "Ferme la narine droite avec le pouce. Inspire par la gauche.", "अंगूठे से दाहिना नथुना बंद करें। बाएँ से साँस लें।"], "My rhythm": ["Мой ритм", "我的节奏", "Mon rythme", "मेरी लय"], "Breathe out for 4 seconds.": ["Выдохни на 4 секунды.", "呼气 4 秒。", "Expire pendant 4 secondes.", "4 सेकंड तक साँस छोड़ें।"], "Breathe in quietly through your nose for 4 seconds.": ["Тихо вдохни через нос на 4 секунды.", "用鼻子安静地吸气 4 秒。", "Inspire doucement par le nez pendant 4 secondes.", "नाक से धीरे-धीरे 4 सेकंड तक साँस लें।"], "Feel the breath": ["Чувствовать дыхание", "用触感感受呼吸", "Sentir la respiration", "साँस को महसूस करें"], "Keep it smooth and effortless.": ["Дыши плавно и без усилий.", "保持平稳，不费力气。", "Garde un souffle fluide et sans effort.", "इसे सहज और बिना प्रयास के रखें।"], "Silence": ["Тишина", "静音", "Silence", "मौन"], "If your mind wanders, start again from one.": ["Если мысли уходят, начни снова с единицы.", "如果走神了，就从一重新开始。", "Si ton esprit s'égare, recommence à un.", "यदि मन भटके तो फिर से एक से शुरू करें।"], "Hold your breath for 7 seconds.": ["Задержи дыхание на 7 секунд.", "屏住呼吸 7 秒。", "Retiens ton souffle pendant 7 secondes.", "7 सेकंड तक साँस रोकें।"], "Sea": ["Море", "大海", "Mer", "समुद्र"], "Alternate nostril breathing": ["Попеременное дыхание ноздрями", "交替鼻孔呼吸", "Respiration alternée par les narines", "अनुलोम-विलोम श्वास"], "Body scan": ["Сканирование тела", "身体扫描", "Scan corporel", "बॉडी स्कैन"], "Lie down. Put one hand on your chest and one on your belly.": ["Ляг. Положи одну руку на грудь, другую на живот.", "躺下。一只手放在胸口，一只手放在腹部。", "Allonge-toi. Pose une main sur la poitrine et l'autre sur le ventre.", "लेट जाएँ। एक हाथ छाती पर और एक पेट पर रखें।"], "Resume": ["Продолжить", "继续", "Reprendre", "जारी रखें"], "Choose how long each part lasts.": ["Выбери, сколько длится каждая часть.", "选择每个阶段持续多久。", "Choisis la durée de chaque temps.", "चुनें कि हर चरण कितनी देर चले।"], "Singing bowl": ["Поющая чаша", "颂钵", "Bol chantant", "गायन कटोरा"], "Breathe in slowly through your nose. Your belly rises, your chest stays still.": ["Медленно вдохни через нос. Живот поднимается, грудь остаётся неподвижной.", "用鼻子缓慢吸气。腹部隆起，胸口保持不动。", "Inspire lentement par le nez. Le ventre se gonfle, la poitrine reste immobile.", "नाक से धीरे-धीरे साँस लें। पेट ऊपर उठता है, छाती स्थिर रहती है।"], "Rest the tip of your tongue behind your upper front teeth.": ["Приложи кончик языка к нёбу за верхними передними зубами.", "把舌尖抵在上排门牙后面。", "Place la pointe de la langue derrière les dents du haut.", "जीभ की नोक ऊपरी आगे के दाँतों के पीछे रखें।"], "Four equal beats that slow your heart.": ["Четыре равных такта, которые замедляют сердце.", "四个等长的节拍，让心跳慢下来。", "Quatre temps égaux qui ralentissent le cœur.", "चार बराबर चरण जो दिल की धड़कन धीमी करते हैं।"], "Breathe out through your nose for 4 seconds.": ["Выдохни через нос на 4 секунды.", "用鼻子呼气 4 秒。", "Expire par le nez pendant 4 secondes.", "नाक से 4 सेकंड तक साँस छोड़ें।"], "Hold for 4 seconds. Follow the dot around the square.": ["Задержи на 4 секунды. Следуй за точкой по квадрату.", "屏住 4 秒。跟着圆点绕方形走。", "Retiens pendant 4 secondes. Suis le point autour du carré.", "4 सेकंड तक रोकें। चौकोर के चारों ओर बिंदु का पीछा करें।"], "Ocean waves": ["Морские волны", "海浪", "Vagues de l'océan", "समुद्र की लहरें"], "Resonant breathing": ["Резонансное дыхание", "共振呼吸", "Respiration résonante", "अनुनाद श्वास"], "Equal breathing": ["Ровное дыхание", "等长呼吸", "Respiration égale", "समान श्वास"], "4-7-8 breathing": ["Дыхание 4-7-8", "4-7-8 呼吸法", "Respiration 4-7-8", "4-7-8 श्वास"], "Main goal": ["Главная цель", "主要目标", "Objectif principal", "मुख्य लक्ष्य"], "Breathe in through your nose for 2 seconds.": ["Вдохни через нос на 2 секунды.", "用鼻子吸气 2 秒。", "Inspire par le nez pendant 2 secondes.", "नाक से 2 सेकंड तक साँस लें।"], "Breathe out for 5 seconds.": ["Выдохни на 5 секунд.", "呼气 5 秒。", "Expire pendant 5 secondes.", "5 सेकंड तक साँस छोड़ें।"], "%d s": ["%d с", "%d 秒", "%d s", "%d से"], "Relax your neck and shoulders.": ["Расслабь шею и плечи.", "放松颈部和肩膀。", "Détends ta nuque et tes épaules.", "गर्दन और कंधों को ढीला करें।"], "Sit comfortably. Rest your left hand on your left knee.": ["Сядь удобно. Положи левую руку на левое колено.", "舒适地坐好。左手放在左膝上。", "Assieds-toi confortablement. Pose la main gauche sur le genou gauche.", "आराम से बैठें। बायाँ हाथ बाएँ घुटने पर रखें।"], "Purse your lips as if blowing out a candle.": ["Сложи губы трубочкой, как будто задуваешь свечу.", "嘴唇收拢，像吹蜡烛一样。", "Pince les lèvres comme pour souffler une bougie.", "होंठ सिकोड़ें, जैसे मोमबत्ती बुझा रहे हों।"], "Feel your feet. Your whole body is at rest.": ["Почувствуй стопы. Всё тело отдыхает.", "感受双脚。整个身体都在休息。", "Sens tes pieds. Tout ton corps se repose.", "पैरों को महसूस करें। पूरा शरीर विश्राम में है।"], "Starts %@": ["Запустит: %@", "将开始：%@", "Lance : %@", "शुरू होगा: %@"], "Get comfortable and relax your shoulders.": ["Устройся поудобнее и расслабь плечи.", "找个舒服的姿势，放松肩膀。", "Installe-toi confortablement et détends tes épaules.", "आराम से बैठें और कंधों को ढीला करें।"], "Follow the circle.": ["Следуй за кругом.", "跟着圆圈呼吸。", "Suis le cercle.", "घेरे का अनुसरण करें।"], "Breaths in and out of the same length bring balance.": ["Вдох и выдох одинаковой длины приносят равновесие.", "长度相同的吸气和呼气带来平衡。", "Une inspiration et une expiration de même durée apportent l'équilibre.", "समान लंबाई की साँसें संतुलन लाती हैं।"], "Breathe slowly and watch the sky.": ["Дыши медленно и смотри на небо.", "缓慢呼吸，望着天空。", "Respire lentement et regarde le ciel.", "धीरे-धीरे साँस लें और आसमान देखें।"], "Set your own breathing pace.": ["Задай свой темп дыхания.", "设定你自己的呼吸节奏。", "Choisis ton propre rythme de respiration.", "अपनी साँस की गति खुद तय करें।"], "Breathe out gently through your lips. Your belly falls.": ["Мягко выдохни через губы. Живот опускается.", "用嘴唇轻轻呼气。腹部下沉。", "Expire doucement par les lèvres. Le ventre se creuse.", "होंठों से धीरे-धीरे साँस छोड़ें। पेट नीचे जाता है।"], "Belly breathing": ["Дыхание животом", "腹式呼吸", "Respiration abdominale", "पेट से श्वास"], "Close the left nostril with your fingers. Release the right and breathe out.": ["Закрой левую ноздрю пальцами. Открой правую и выдохни.", "用手指按住左鼻孔，松开右鼻孔呼气。", "Ferme la narine gauche avec les doigts. Relâche la droite et expire.", "उँगलियों से बायाँ नथुना बंद करें। दाहिना खोलकर साँस छोड़ें।"], "Sound": ["Звук", "声音", "Son", "ध्वनि"], "Let each wave carry a thought away.": ["Пусть каждая волна уносит одну мысль.", "让每一道海浪带走一个念头。", "Laisse chaque vague emporter une pensée.", "हर लहर को एक विचार बहा ले जाने दें।"], "Repeat. Let the circle lead you.": ["Повторяй. Пусть круг ведёт тебя.", "重复。让圆圈引导你。", "Recommence. Laisse le cercle te guider.", "दोहराएँ। घेरे को अपना मार्गदर्शन करने दें।"], "Square breathing": ["Квадратное дыхание", "方形呼吸法", "Respiration carrée", "चौकोर श्वास"], "Feel your forehead, eyes and jaw. Let them go soft.": ["Почувствуй лоб, глаза и челюсть. Пусть они станут мягкими.", "感受额头、眼睛和下巴，让它们变得柔软。", "Sens ton front, tes yeux et ta mâchoire. Laisse-les se relâcher.", "माथे, आँखों और जबड़े को महसूस करें। उन्हें कोमल होने दें।"], "Keep both breaths the same length. Let the circle guide you.": ["Пусть вдох и выдох будут одинаковой длины. Следуй за кругом.", "保持吸气和呼气一样长。跟着圆圈呼吸。", "Garde les deux souffles de même durée. Laisse le cercle te guider.", "दोनों साँसों को बराबर रखें। घेरे के साथ चलें।"], "That is one round. Keep going at an easy pace.": ["Это один круг. Продолжай в спокойном темпе.", "这是一轮。以轻松的节奏继续。", "C'est un tour. Continue à un rythme tranquille.", "यह एक चक्र है। आराम की गति से जारी रखें।"], "Slow breaths into the belly relax the whole body.": ["Медленное дыхание животом расслабляет всё тело.", "缓慢的腹式呼吸能放松全身。", "Des respirations lentes dans le ventre détendent tout le corps.", "पेट में धीमी साँसें पूरे शरीर को शिथिल करती हैं।"], "Duration": ["Длительность", "时长", "Durée", "अवधि"], "Breathe in": ["Вдох", "吸气", "Inspire", "साँस लें"]});
+const LANGS=[["ru","Русский","ru"],["en","English","en"],["zh","中文","zh-CN"],["fr","Français","fr"],["hi","हिन्दी","hi"]];
+const IDX={ru:0,zh:1,fr:2,hi:3};
+
+/* ---------- storage ---------- */
+const KEY="daybreak.web.v1";
+let S;
+function blank(){return{lang:null,name:"",goals:{},review:21*60,email:"",gender:"",avatar:"",first:Date.now(),visits:[],pin:"",sleepLog:[],rhythm:{i:4,h:0,o:6},lastSleep:"",soundPref:{},haptics:false,
+  vals:{values:["","","","",""],deeds:[],history:[]}}}
+try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=blank()}
+S.vals=Object.assign({values:["","","","",""],deeds:[],history:[]},S.vals||{});
+let saveT=0;
+function save(now){clearTimeout(saveT);const run=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};now?run():saveT=setTimeout(run,400)}
+addEventListener("pagehide",()=>save(true));
+
+/* ---------- language ---------- */
+function t(key,...a){
+  const i=IDX[S.lang];let s=(i!=null&&I18N[key])?I18N[key][i]:key;let n=0;
+  return s.replace(/%(\d+)\$[d@]|%[d@]/g,(m,p)=>String(p?a[p-1]:a[n++]));
+}
+const loc=()=>(LANGS.find(l=>l[0]===S.lang)||LANGS[1])[2];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- icons ---------- */
+const P={
+ goals:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6.5 5 8l2.500-3M3.500 12.500 5 14l2.500-3M3.500 18.500 5 20l2.500-3"/>',
+ chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+ person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.500-6 8-6s7 2 8 6"/>',
+ moon:'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
+ heart:'<path d="M12 20s-7-4.400-9-9.200C1.800 7.600 3.700 4.500 7 4.500c2 0 3.400 1 5 3 1.600-2 3-3 5-3 3.300 0 5.200 3.100 4 6.300-2 4.800-9 9.200-9 9.200z"/>',
+ flame:'<path class="f" d="M12 2.500c.8 4 5.500 5.600 5.500 10.600a5.500 5.500 0 0 1-11 0c0-2.200 1-3.600 2.200-4.800.2 1.600.9 2.300 1.900 2.500C9.800 8 10.600 5 12 2.500z" fill="currentColor" stroke="none"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+ calplus:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.500 15.500h5"/>',
+ check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ L:'<path d="M15 5l-7 7 7 7"/>',R:'<path d="M9 5l7 7-7 7"/>',
+ sun:'<circle cx="12" cy="12" r="4.500"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/>',
+ star:'<path d="M12 3l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100L12 17l-5.400 2.800 1.100-6.100L3.200 9.400l6.100-.8z"/>',
+ spark:'<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>',
+ seal:'<circle cx="12" cy="12" r="8"/><path d="M8.500 12.200l2.400 2.400 4.600-4.800"/>',
+ rosette:'<circle cx="12" cy="9" r="5.500"/><path d="M8.500 13.500L7 21l5-2.500 5 2.500-1.500-7.500"/>',
+ trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/>',
+ sunrise:'<path d="M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 6V3M4.500 10.500L3 9M19.500 10.500L21 9"/>',
+ play:'<path d="M8 5v14l11-7z"/>',
+ pause:'<rect x="6" y="5" width="4" height="14" rx="1.200"/><rect x="14" y="5" width="4" height="14" rx="1.200"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ minus:'<path d="M5 12h14"/>',
+ wind:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>',
+ square:'<rect x="5" y="5" width="14" height="14" rx="3"/>',
+ body:'<circle cx="12" cy="5" r="2.500"/><path d="M5 11c4 2 10 2 14 0M12 9v6l-3 6M12 15l3 6"/>',
+ waves:'<path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+ equal:'<circle cx="12" cy="12" r="9"/><path d="M8.500 10h7M8.500 14h7"/>',
+ lungs:'<path d="M12 4v9M12 13c-1 3-2 4-4.500 4S3.500 15 4 11c.5-3 2-5 4-5 1.500 0 2.500 1 4 3zM12 13c1 3 2 4 4.500 4s4-2 3.500-6c-.5-3-2-5-4-5-1.500 0-2.500 1-4 3z"/>',
+ leaf:'<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15M5 19l8-8"/>',
+ pulse:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+ hand:'<path d="M8 12V6a1.500 1.500 0 0 1 3 0v5M11 11V4.500a1.500 1.500 0 0 1 3 0V11M14 11V6a1.500 1.500 0 0 1 3 0v8c0 4-2.500 7-6 7-2.500 0-4-1-5.500-3.500L3.500 14A1.500 1.500 0 0 1 6 12.500L8 15"/>',
+ sliders:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ speaker:'<path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>',
+ speakeroff:'<path d="M4 10v4h4l5 4V6L8 10zM17 9.500l4 5M21 9.500l-4 5"/>',
+ note:'<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
+ bell:'<path d="M6 17v-6a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21h4"/>',
+ rain:'<path d="M7 15a4 4 0 0 1-.5-8 5.500 5.500 0 0 1 10.500 1.500A3.500 3.500 0 0 1 17 15zM9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
+ waveform:'<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
+ moonstar:'<path d="M19 13.500A7.500 7.500 0 1 1 10.500 5a6 6 0 0 0 8.500 8.500z"/><path d="M17 3v3M15.500 4.500h3"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>'
+};
+const ic=(n,cls="")=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+/* ---------- time of day ---------- */
+const PH={
+ morning:{moon:0,stars:0,sky:["#6694db","#f7b8b8","#ffde9e"],hill:"#3d5c94",glow:"#ffd980"},
+ day:{moon:0,stars:0,sky:["#3885eb","#73b8f7","#b8e0fc"],hill:"#296b7a",glow:"#fff2bf"},
+ evening:{moon:1,stars:.35,sky:["#2e3075","#b86680","#ffb885"],hill:"#212454",glow:"#ff9959"},
+ night:{moon:1,stars:1,sky:["#0a0d29","#141a47","#292e66"],hill:"#0a0d24",glow:"#99a6ff"}
+};
+const SUN={a:"#ffba38",top:"#ffe694",deep:"#ff8f52",ink:"#5c3319"},MOON={a:"#ccd9ff",top:"#f2f7ff",deep:"#8c9eeb",ink:"#212657"};
+const phaseNow=()=>{const h=new Date().getHours();return h>=5&&h<11?"morning":h>=11&&h<17?"day":h>=17&&h<23?"evening":"night"};
+let phase=phaseNow();
+function applyPhase(){
+  const p=PH[phase],c=p.moon?MOON:SUN,r=document.documentElement.style;
+  r.setProperty("--accent",c.a);r.setProperty("--accent-top",c.top);r.setProperty("--accent-deep",c.deep);r.setProperty("--ink",c.ink);
+  r.setProperty("--sky1",p.sky[0]);r.setProperty("--sky2",p.sky[1]);r.setProperty("--sky3",p.sky[2]);
+  r.setProperty("--hill",p.hill);r.setProperty("--glow",p.glow);r.setProperty("--stars",p.stars);
+  document.querySelectorAll(".sky").forEach(e=>{e.classList.toggle("moon",!!p.moon);e.classList.toggle("img",!p.moon&&phase!=="night")});
+}
+setInterval(()=>{const n=phaseNow();if(n!==phase){phase=n;applyPhase()}},30000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(tab===4)lockValues()}else{phase=phaseNow();applyPhase()}});
+
+/* ---------- dates & goals ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayKey=()=>dkey(new Date());
+const parseKey=k=>{const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+function goalsOf(k){const g=S.goals[k]||[];return Array.from({length:5},(_,i)=>({t:(g[i]&&g[i].t)||"",d:!!(g[i]&&g[i].d),m:!!(g[i]&&g[i].m)}))}
+function setGoal(k,i,patch){const g=goalsOf(k);Object.assign(g[i],patch);if(!g[i].t.trim()){g[i].d=false;g[i].m=false}S.goals[k]=g;save()}
+const written=k=>goalsOf(k).filter(g=>g.t.trim());
+const doneN=k=>written(k).filter(g=>g.d).length;
+function streak(){const d=new Date();if(!written(dkey(d)).length)d.setDate(d.getDate()-1);let n=0;while(written(dkey(d)).length){n++;d.setDate(d.getDate()-1)}return n}
+function stats(){
+  const st={w:0,d:0,perfect:0,best:0},tk=todayKey();const days=[];
+  for(const k of Object.keys(S.goals)){if(k>tk)continue;const w=written(k);if(!w.length)continue;const d=w.filter(g=>g.d).length;st.w+=w.length;st.d+=d;if(w.length===5&&d===5)st.perfect++;days.push(parseKey(k))}
+  days.sort((a,b)=>a-b);let cur=0,prev=null;
+  for(const d of days){cur=prev&&Math.round((d-prev)/864e5)===1?cur+1:1;st.best=Math.max(st.best,cur);prev=d}
+  return st;
+}
+const isEvening=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()>=S.review};
+
+/* ---------- visits / year medal ---------- */
+function recordVisit(){const k=todayKey();if(!S.visits.includes(k)){S.visits.push(k);save(true)}}
+const addYears=(d,n)=>{const x=new Date(d);x.setFullYear(x.getFullYear()+n);return x};
+const YEAR_TARGET=245;
+function yearMedal(){
+  const f=new Date(S.first),now=new Date();let done=0;while(addYears(f,done+1)<=now)done++;
+  const count=(a,b)=>S.visits.filter(k=>{const d=parseKey(k);return d>=new Date(dkey(a)+"T00:00:00")&&d<b}).length;
+  let earned=false;for(let j=0;j<done;j++)if(count(addYears(f,j),addYears(f,j+1))>=YEAR_TARGET)earned=true;
+  return{earned,visited:count(addYears(f,done),addYears(f,done+1))};
+}
+
+/* ---------- shell ---------- */
+let tab=0;
+const TABS=[["goals","Goals"],["chart","Progress"],["person","Profile"],["moon","Sleep"],["heart","Values"]];
+function navHTML(){return TABS.map((x,i)=>`<button data-act="tab" data-i="${i}" class="${i===tab?"on":""}" aria-label="${esc(t(x[1]))}">${ic(x[0])}<span>${esc(t(x[1]))}</span></button>`).join("")}
+function go(i){if(tab===4&&i!==4)lockValues();if(i===3&&tab===3)sdetail="";tab=i;document.querySelectorAll(".page").forEach((p,j)=>p.classList.toggle("on",j===i));$("nav").innerHTML=navHTML();render(i);scrollTo(0,0)}
+const $=id=>document.getElementById(id);
+function renderAll(){$("nav").innerHTML=navHTML();for(let i=0;i<5;i++)render(i)}
+function render(i){[goalsPage,progressPage,profilePage,sleepPage,valuesPage][i]();applyPhase()}
+
+/* sky header */
+const STARS=Array.from({length:26},(_, i)=>[(i*37%100),(i*53%70),(i%3)]);
+function sky(inner,cls=""){
+  return `<div class="sky ${cls}"><div class="stars">${STARS.map(s=>`<i style="left:${s[0]}%;top:${s[1]}%;opacity:${.4+s[2]*.3}"></i>`).join("")}</div><div class="orb"></div>
+  <svg class="hills" viewBox="0 0 400 84" preserveAspectRatio="none"><path d="M0 50C60 20 120 26 190 46S330 70 400 36V84H0z"/></svg>${inner}</div>`;
+}
+
+/* ---------- goals page ---------- */
+function goalsPage(){
+  const k=todayKey(),g=goalsOf(k),n=g.filter(x=>x.d&&x.t.trim()).length;
+  const hello=S.name?t("Hello, %@!",S.name):t("Hello!");
+  $("p0").innerHTML=
+   sky(`<div class="streak" id="streakbox">${ic("flame")}<span id="streakn">${streak()}</span></div>
+        <div class="txt"><small>${esc(hello)}</small><b id="cnt">${esc(n===5?t("All five done!"):t("%d of 5 done",n))}</b></div>`)+
+  `<div class="stack">
+    <div class="titlerow"><h2>${esc(isEvening()?t("How did your day go?"):t("Five things for today"))}</h2>
+      <button class="iconbtn" data-act="plan" aria-label="${esc(t("Plan ahead"))}">${ic("calplus")}</button></div>
+    ${isEvening()?`<div class="banner"><b>${esc(t("Evening check"))}</b><p class="small dim" style="margin-top:3px">${esc(t("Mark the goals you achieved today."))}</p></div>`:""}
+    ${g.map((x,i)=>goalRow("g",i,x)).join("")}
+    <div class="card eve"><div class="l"><b>${esc(t("Evening check"))}</b><p class="small dim" style="margin-top:2px">${esc(t("When should I ask how your day went?"))}</p><p class="small faint" style="margin-top:4px">${esc(t("Reminders appear while this page is open."))}</p></div>
+      <input type="time" id="rev" value="${pad(S.review/60|0)}:${pad(S.review%60)}"></div>
+    ${phase==="evening"||phase==="night"?readyBtn(true):""}
+  </div>`;
+}
+function goalRow(pfx,i,x){
+  const has=x.t.trim();
+  return `<div class="goal ${x.d&&has?"done":""} ${x.m&&has?"main":""}" data-r="${pfx}${i}"><label class="field"><input data-goal="${i}" data-p="${pfx}" maxlength="140" placeholder="${esc(t("Write a goal"))}" value="${esc(x.t)}" enterkeyhint="done"><button type="button" class="star ${x.m&&has?"on":""}" data-act="star" data-p="${pfx}" data-i="${i}" ${has?"":"disabled"} aria-label="${esc(t("Main goal"))}">${ic("star")}</button></label>
+  <button class="mark ${x.d&&has?"on":""}" data-act="mark" data-p="${pfx}" data-i="${i}" ${has?"":"disabled"} aria-label="${i+1}"><span>${x.d&&has?ic("check"):i+1}</span></button></div>`;
+}
+function keyFor(p){return p==="g"?todayKey():planKey}
+function refreshHeader(){
+  const n=doneN(todayKey()),c=$("cnt");if(c)c.textContent=n===5?t("All five done!"):t("%d of 5 done",n);
+  const s=$("streakn");if(s)s.textContent=streak();
+}
+
+/* ---------- progress ---------- */
+let pm=new Date(new Date().getFullYear(),new Date().getMonth(),1),psel=todayKey();
+function progressPage(){
+  const y=pm.getFullYear(),m=pm.getMonth(),dim=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;
+  const tk=todayKey(),fmt=new Intl.DateTimeFormat(loc(),{month:"long",year:"numeric"}).format(pm);
+  const wd=[...Array(7)].map((_,i)=>new Intl.DateTimeFormat(loc(),{weekday:"narrow"}).format(new Date(2024,0,1+i)));
+  let W=0,D=0,act=0,suc=0,best=0,cur=0,cells="";
+  for(let i=0;i<off;i++)cells+=`<div class="cell blank"></div>`;
+  for(let d=1;d<=dim;d++){
+    const k=`${y}-${pad(m+1)}-${pad(d)}`,w=k>tk?[]:written(k),dn=w.filter(g=>g.d).length;
+    W+=w.length;D+=dn;if(w.length)act++;
+    if(w.length&&dn===w.length){suc++;cur++;best=Math.max(best,cur)}else cur=0;
+    const r=w.length?dn/w.length:0;
+    const bg=w.length?`background:color-mix(in srgb,var(--accent) ${Math.round(16+r*84)}%,transparent)`:"";
+    cells+=`<button class="cell ${w.length?"has":""} ${r===1&&w.length?"full":""} ${k===tk?"today":""} ${k===psel?"sel":""} ${k>tk&&S.goals[k]&&written(k).length?"plan":""}" style="${bg}" data-act="pday" data-k="${k}">${d}</button>`;
+  }
+  const rate=W?Math.round(D/W*100):0;
+  const sw=written(psel),pd=parseKey(psel);
+  const prevOff=y===2000&&m===0;
+  $("p1").innerHTML=`<div class="stack">
+   <div class="month"><button class="iconbtn" data-act="pm" data-d="-1" aria-label="prev">${ic("L")}</button><h2>${esc(fmt)}</h2><button class="iconbtn" data-act="pm" data-d="1" aria-label="next">${ic("R")}</button></div>
+   <div><h3 class="sec">${esc(t("Your journey"))}</h3><p class="dim small" style="margin-top:2px">${esc(t("A little progress every day."))}</p></div>
+   <div class="grid7">${wd.map(x=>`<div class="wd">${esc(x)}</div>`).join("")}${cells}</div>
+   <div class="legend">${esc(t("Less"))} ${[.16,.4,.64,1].map(a=>`<i style="background:color-mix(in srgb,var(--accent) ${a*100}%,transparent)"></i>`).join("")} ${esc(t("More"))}</div>
+   <div class="card"><b>${esc(new Intl.DateTimeFormat(loc(),{day:"numeric",month:"long"}).format(pd))}</b>
+     <div class="daylist">${sw.length?sw.map(g=>`<div class="${g.d?"d":""}">${ic(g.d?"check":"sun")}<span>${esc(g.t)}</span></div>`).join(""):`<span class="dim small">${esc(t("No goals were written on this day."))}</span>`}</div></div>
+   <h3 class="sec">${esc(t("Monthly overview"))}</h3>
+   <div class="stats">
+    <div class="stat"><span>${esc(t("Completion"))}</span><b>${rate}%</b></div>
+    <div class="stat"><span>${esc(t("Active days"))}</span><b>${act}</b></div>
+    <div class="stat"><span>${esc(t("Successful days"))}</span><b>${suc}</b></div>
+    <div class="stat"><span>${esc(t("Best streak"))}</span><b>${best}</b></div></div></div>`;
+}
+
+/* ---------- profile ---------- */
+function awardList(st){return[
+ ["first-light","First light","sunrise","Write your first goal.",1,st.w],["first-sun","First sun","sun","Complete your first goal.",1,st.d],
+ ["full-sunrise","Full sunrise","spark","Complete all five goals in one day.",1,st.perfect],["streak-3","Three days","flame","Write goals three days in a row.",3,st.best],
+ ["streak-7","Week of light","cal","Write goals seven days in a row.",7,st.best],["streak-30","Month of sun","moon","Write goals thirty days in a row.",30,st.best],
+ ["done-25","Steady","seal","Complete 25 goals.",25,st.d],["done-100","Centurion","rosette","Complete 100 goals.",100,st.d],
+ ["perfect-10","Shining","star","Have 10 days with all five goals complete.",10,st.perfect],["done-250","Daybreaker","trophy","Complete 250 goals.",250,st.d]]}
+function profilePage(){
+  const st=stats(),lvl=Math.floor(st.d/10)+1,into=st.d%10,aw=awardList(st),got=aw.filter(a=>a[5]>=a[4]).length,ym=yearMedal();
+  const init=(S.name||"").trim().slice(0,1).toUpperCase();
+  $("p2").innerHTML=`<div class="stack" style="padding-top:0">
+   <div class="hero"><label class="avatar">${S.avatar?`<img src="${S.avatar}" alt="">`:esc(init||"☀")}<input type="file" accept="image/*" id="pic" hidden></label>
+     <h2 style="font-size:24px">${esc(S.name||t("Your profile"))}</h2><span class="lvl">${esc(t("Level %d",lvl))}</span>
+     <div class="bar" style="width:200px"><i style="width:${into*10}%"></i></div>
+     <button class="link" data-act="pic">${esc(S.avatar?t("Choose another photo"):t("Choose another photo"))}</button>
+     ${S.avatar?`<button class="small faint" data-act="rmpic">${esc(t("Remove photo"))}</button>`:""}
+     </div>
+   <div class="stats"><div class="stat"><span>${esc(t("Achieved"))}</span><b>${st.d}</b></div><div class="stat gold"><span>${esc(t("Perfect days"))}</span><b>${st.perfect}</b></div></div>
+   <div class="card"><div class="row2" style="border:0;padding-top:0"><b>${esc(t("Personal info"))}</b></div>
+     <p class="small faint" style="margin:-4px 0 10px">${esc(t("Your data is stored only in this browser."))}</p>
+     <div style="display:flex;flex-direction:column;gap:10px">
+      <input class="fld" id="fname" placeholder="${esc(t("Name"))}" value="${esc(S.name)}">
+      <input class="fld" id="fmail" type="email" placeholder="${esc(t("E-mail"))}" value="${esc(S.email)}">
+      <div class="chips">${["Female","Male","Other","Prefer not to say"].map(g=>`<button class="chip ${S.gender===g?"on":""}" data-act="gender" data-g="${g}">${esc(t(g))}</button>`).join("")}</div></div></div>
+   <div class="card"><div class="row2" style="border:0;padding:0 0 12px"><b>${esc(t("Medals"))}</b></div>
+     <div class="medalbig"><div class="medal ${ym.earned?"on":""}">${ic("rosette")}</div><div style="min-width:0"><b>${esc(t("One year with Daybreak"))}</b>
+      <p class="small dim" style="margin:3px 0 8px">${esc(t("Open the app on at least %d days within a year.",YEAR_TARGET))}</p>
+      <div class="bar"><i style="width:${Math.min(100,ym.visited/YEAR_TARGET*100)}%"></i></div><p class="small faint" style="margin-top:5px">${esc(t("%d of %d days",ym.visited,YEAR_TARGET))}</p></div></div>
+     <div class="medals9">${Array(9).fill(`<i>${ic("lock")}</i>`).join("")}</div><p class="small faint" style="text-align:center;margin-top:10px">${esc(t("More medals soon"))}</p></div>
+   <div><div class="titlerow" style="margin-bottom:10px"><h3 class="sec">${esc(t("Awards"))}</h3><span class="dim small">${esc(t("%d of %d",got,aw.length))}</span></div>
+    <div class="awards">${aw.map(a=>{const on=a[5]>=a[4];return`<div class="award ${on?"on":""}"><div class="ic">${ic(a[2])}</div><b>${esc(t(a[1]))}</b><p>${esc(t(a[3]))}</p>${on?`<p style="color:var(--accent);font-weight:600">${esc(t("Earned"))}</p>`:`<div class="bar" style="height:5px"><i style="width:${Math.min(100,a[5]/a[4]*100)}%"></i></div>`}</div>`}).join("")}</div></div>
+   <div class="card" style="padding-top:6px;padding-bottom:6px"><button class="langrow" data-act="langs" style="border:0"><span>${esc(t("Language"))}</span><span class="dim">${esc(LANGS.find(l=>l[0]===S.lang)[1])}</span></button></div>
+  </div>`;
+}
+
+/* ---------- sleep: techniques ---------- */
+const MY="my-rhythm";
+const SLEEP=[{"id": "breathing-478", "icon": "wind", "title": "4-7-8 breathing", "summary": "A slow rhythm that calms the nervous system.", "minutes": 5, "steps": ["Rest the tip of your tongue behind your upper front teeth.", "Breathe in quietly through your nose for 4 seconds.", "Hold your breath for 7 seconds.", "Breathe out slowly through your mouth for 8 seconds.", "Repeat. Let the circle lead you."], "anim": {"k": "breath", "i": 4, "h": 7, "o": 8}}, {"id": "square-breathing", "icon": "square", "title": "Square breathing", "summary": "Four equal beats that slow your heart.", "minutes": 5, "steps": ["Breathe in for 4 seconds.", "Hold for 4 seconds.", "Breathe out for 4 seconds.", "Hold for 4 seconds. Follow the dot around the square."], "anim": {"k": "square", "s": 4}}, {"id": "body-scan", "icon": "body", "title": "Body scan", "summary": "Relax every part of your body, from head to toe.", "minutes": 10, "steps": ["Lie down and close your eyes.", "Feel your forehead, eyes and jaw. Let them go soft.", "Release your neck and shoulders.", "Relax your arms and hands.", "Soften your chest and belly.", "Let your hips and legs grow heavy.", "Feel your feet. Your whole body is at rest."], "anim": {"k": "scan"}}, {"id": "count-stars", "icon": "spark", "title": "Count the stars", "summary": "Watch the sky and count slowly. Thoughts drift away.", "minutes": 5, "steps": ["Breathe slowly and watch the sky.", "A new star lights up every few seconds.", "Count each one quietly.", "If your mind wanders, start again from one."], "anim": {"k": "stars"}}, {"id": "ocean-waves", "icon": "waves", "title": "Ocean waves", "summary": "Breathe in and out with the rolling sea.", "minutes": 8, "steps": ["Imagine lying on a quiet beach at night.", "Breathe in as the wave rises.", "Breathe out as it rolls back.", "Let each wave carry a thought away."], "anim": {"k": "waves", "p": 10}}, {"id": "equal-breathing", "icon": "equal", "title": "Equal breathing", "summary": "Breaths in and out of the same length bring balance.", "minutes": 5, "steps": ["Sit or lie down comfortably.", "Breathe in through your nose for 4 seconds.", "Breathe out through your nose for 4 seconds.", "Keep both breaths the same length. Let the circle guide you."], "anim": {"k": "breath", "i": 4, "h": 0, "o": 4}}, {"id": "belly-breathing", "icon": "lungs", "title": "Belly breathing", "summary": "Slow breaths into the belly relax the whole body.", "minutes": 5, "steps": ["Lie down. Put one hand on your chest and one on your belly.", "Breathe in slowly through your nose. Your belly rises, your chest stays still.", "Breathe out gently through your lips. Your belly falls.", "Make the out-breath a little longer than the in-breath."], "anim": {"k": "breath", "i": 4, "h": 0, "o": 6}}, {"id": "pursed-lip", "icon": "leaf", "title": "Pursed lip breathing", "summary": "A long, gentle exhale slows your breathing.", "minutes": 5, "steps": ["Relax your neck and shoulders.", "Breathe in through your nose for 2 seconds.", "Purse your lips as if blowing out a candle.", "Breathe out slowly for 4 seconds."], "anim": {"k": "breath", "i": 2, "h": 0, "o": 4}}, {"id": "resonant-breathing", "icon": "pulse", "title": "Resonant breathing", "summary": "Five seconds in, five seconds out. About five breaths a minute.", "minutes": 5, "steps": ["Get comfortable and relax your shoulders.", "Breathe in for 5 seconds.", "Breathe out for 5 seconds.", "Keep it smooth and effortless."], "anim": {"k": "breath", "i": 5, "h": 0, "o": 5}}, {"id": "alternate-nostril", "icon": "hand", "title": "Alternate nostril breathing", "summary": "Switching sides calms the mind and steadies the breath.", "minutes": 5, "steps": ["Sit comfortably. Rest your left hand on your left knee.", "Close your right nostril with your thumb. Breathe in through the left.", "Close the left nostril with your fingers. Release the right and breathe out.", "Breathe in through the right, close it, and breathe out through the left.", "That is one round. Keep going at an easy pace."], "anim": {"k": "breath", "i": 4, "h": 0, "o": 4}}, {"id": "my-rhythm", "icon": "sliders", "title": "My rhythm", "summary": "Set your own breathing pace.", "minutes": 5, "steps": ["Choose how long each part lasts.", "Follow the circle."], "anim": {"k": "breath", "i": 4, "h": 0, "o": 6}}];
+const KINDS=[["pad","Soft chord","waveform"],["sea","Sea","waves"],["rain","Rain","rain"],["bowl","Singing bowl","bell"],["musicBox","Music box","note"],["silence","Silence","speakeroff"]];
+const canVib=typeof navigator!=="undefined"&&"vibrate" in navigator;
+let sdetail="";
+
+const rgba=(h,a)=>{const n=parseInt(h.replace("#","").slice(0,6),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+const accentNow=()=>getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#ffba38";
+const resolve=x=>x.id===MY?Object.assign({},x,{anim:{k:"breath",i:S.rhythm.i,h:S.rhythm.h,o:S.rhythm.o}}):x;
+const lastTech=()=>SLEEP.find(x=>x.id===S.lastSleep)||SLEEP[0];
+const soundFor=x=>{const p=S.soundPref[x.id];return KINDS.some(k=>k[0]===p)?p:(x.anim.k==="waves"?"sea":"pad")};
+
+/* breathing rhythm: a loop of parts [label, seconds, kind] and how full the lungs are */
+function pattern(a){
+  if(a.k==="breath")return[["Breathe in",a.i,"in"],["Hold",a.h,"hold"],["Breathe out",a.o,"out"]];
+  if(a.k==="square")return[["Breathe in",a.s,"in"],["Hold",a.s,"hold"],["Breathe out",a.s,"out"],["Hold",a.s,"hold"]];
+  if(a.k==="waves")return[["Breathe in",a.p/2,"in"],["Breathe out",a.p/2,"out"]];
+  return null;
+}
+function reading(parts,time){
+  const cyc=parts.reduce((s,p)=>s+p[1],0)||.1,loops=Math.floor(time/cyc);let local=time-loops*cyc;
+  for(let i=0;i<parts.length;i++){
+    const p=parts[i],last=i===parts.length-1;
+    if(local<p[1]||last){
+      const f=Math.min(1,Math.max(0,local/(p[1]||1))),e=.5-.5*Math.cos(f*Math.PI);
+      const fill=p[2]==="in"?e:p[2]==="out"?1-e:(parts[(i+parts.length-1)%parts.length][2]==="in"?1:0);
+      return{label:p[0],kind:p[2],left:Math.max(1,Math.ceil(p[1]-local)),fill,key:loops*parts.length+i};
+    }
+    local-=p[1];
+  }
+  return{label:parts[0][0],kind:parts[0][2],left:1,fill:0,key:0};
+}
+
+/* ---------- sleep: sessions you have done ---------- */
+function logSleep(id,sec){
+  if(sec<30)return;
+  S.sleepLog.push({day:todayKey(),id,seconds:Math.round(sec)});
+  if(S.sleepLog.length>400)S.sleepLog.splice(0,S.sleepLog.length-400);
+  save(true);
+}
+function weekInfo(){
+  const n=new Date(),idx=(n.getDay()+6)%7,r={lit:[],today:idx,sessions:0,minutes:0,any:S.sleepLog.length>0};let sec=0;
+  for(let o=0;o<7;o++){
+    const k=dkey(new Date(n.getFullYear(),n.getMonth(),n.getDate()-idx+o)),ds=S.sleepLog.filter(x=>x.day===k);
+    r.lit.push(ds.length>0);r.sessions+=ds.length;sec+=ds.reduce((s,x)=>s+x.seconds,0);
+  }
+  r.minutes=Math.floor(sec/60);return r;
+}
+
+/* ---------- sleep: sound made in the page ---------- */
+const BOWL=[[1,.55,10],[2,.22,7],[2.76,.16,5],[5.4,.07,3]],BOWLN=[130.81,146.83,164.81,196];
+const BOX=[[1,.5,3.2],[2,.16,1.8],[3,.06,1]],BOXN=[523.25,587.33,659.25,783.99,880,1046.5];
+class Synth{
+  constructor(ctx,kind){
+    this.ctx=ctx;this.kind=kind;this.sr=ctx.sampleRate;this.target=0;this.level=0;
+    this.ph=new Float64Array(6);this.sw=Float64Array.from({length:6},(_,i)=>i*1.1);
+    this.brown=0;this.smooth=0;this.surge=0;this.rs=0;this.drop=0;this.count=1;this.last=-1;
+    this.parts=Array.from({length:24},()=>({ph:0,step:0,amp:0,fade:0}));
+    this.node=ctx.createScriptProcessor(2048,0,2);
+    this.node.onaudioprocess=e=>this.render(e);
+    this.node.connect(ctx.destination);
+  }
+  strike(base,parts){
+    for(const q of parts){
+      const s=this.parts.find(x=>x.amp<.0005);if(!s)return;
+      s.ph=0;s.step=2*Math.PI*base*q[0]/this.sr;s.amp=q[1];s.fade=Math.pow(.001,1/(q[2]*this.sr));
+    }
+  }
+  render(e){
+    const L=e.outputBuffer.getChannelData(0),R=e.outputBuffer.getChannelData(1),n=L.length,tau=2*Math.PI,sr=this.sr,kind=this.kind;
+    let chordGain=0,seaGain=0;
+    if(kind==="pad")chordGain=.9;else if(kind==="sea"){chordGain=.35;seaGain=1}else if(kind==="musicBox")chordGain=.25;
+    const notes=kind==="pad"?[110,164.81,220,277.18,329.63]:[73.42,110,146.83];
+    const k=.00004*44100/sr;
+    for(let f=0;f<n;f++){
+      let mix=0;
+      this.surge+=tau*.085/sr;if(this.surge>tau)this.surge-=tau;
+      if(chordGain>0){
+        let chord=0;
+        for(let i=0;i<notes.length;i++){
+          this.ph[i]+=tau*notes[i]/sr;if(this.ph[i]>tau)this.ph[i]-=tau;
+          this.sw[i]+=tau*(.04+.013*i)/sr;if(this.sw[i]>tau)this.sw[i]-=tau;
+          chord+=Math.sin(this.ph[i])*(.5+.5*Math.sin(this.sw[i]));
+        }
+        mix+=chord/notes.length*.34*chordGain;
+      }
+      if(seaGain>0){
+        const w=Math.random()*2-1;
+        this.brown=(this.brown+.02*w)/1.02;this.smooth+=.015*(this.brown*3.5-this.smooth);
+        mix+=this.smooth*(.45+.55*(.5+.5*Math.sin(this.surge)))*1.6*seaGain;
+      }
+      if(kind==="rain"){
+        const w=Math.random()*2-1;
+        this.rs+=.3*(w-this.rs);
+        const hiss=this.rs*(.55+.1*Math.sin(this.surge));
+        if(Math.random()<.0008)this.drop=1;
+        this.drop*=.996;
+        mix+=hiss*.5+this.drop*(Math.random()*2-1)*.12;
+      }
+      if(kind==="bowl"||kind==="musicBox"){
+        if(--this.count<=0){
+          if(kind==="bowl"){this.strike(BOWLN[Math.floor(Math.random()*BOWLN.length)],BOWL);this.count=Math.floor(sr*(8+Math.random()*4))}
+          else{let p=Math.floor(Math.random()*BOXN.length);if(p===this.last)p=(p+2)%BOXN.length;this.last=p;this.strike(BOXN[p],BOX);this.count=Math.floor(sr*(1.4+Math.random()*2.2))}
+        }
+        let v=0;
+        for(const q of this.parts){
+          if(q.amp>.0005){q.ph+=q.step;if(q.ph>tau)q.ph-=tau;v+=Math.sin(q.ph)*q.amp;q.amp*=q.fade}
+        }
+        mix+=v*(kind==="bowl"?.55:.45);
+      }
+      this.level+=(this.target-this.level)*k;
+      const s=Math.tanh(mix)*this.level;
+      L[f]=s;R[f]=s;
+    }
+  }
+  fade(){this.target=0;setTimeout(()=>{try{this.node.onaudioprocess=null;this.node.disconnect()}catch(e){}},2200)}
+}
+let ACTX=null;
+function audio(){
+  if(!ACTX){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{ACTX=new C()}catch(e){return null}}
+  if(ACTX.state==="suspended")ACTX.resume();
+  return ACTX;
+}
+function setSound(kind,audible){
+  if(PL.synth){PL.synth.fade();PL.synth=null}
+  if(kind==="silence")return;
+  const c=audio();if(!c)return;
+  const s=new Synth(c,kind);s.target=audible?.7:0;PL.synth=s;
+}
+
+/* ---------- sleep: pages ---------- */
+function readyBtn(compact){
+  const x=resolve(lastTech());
+  return `<button class="ready ${compact?"compact":""}" data-act="ready"><span class="ci">${ic("moonstar")}</span>
+   <span class="tx"><b>${esc(t("Ready for sleep"))}</b>${compact?"":`<small>${esc(t("Starts %@",t(x.title)))}</small>`}</span>${ic("play","f")}</button>`;
+}
+function sleepPage(){
+  if(sdetail&&SLEEP.some(x=>x.id===sdetail)){sleepDetail();return}
+  const w=weekInfo(),wd=[...Array(7)].map((_,i)=>new Intl.DateTimeFormat(loc(),{weekday:"narrow"}).format(new Date(2024,0,1+i)));
+  $("p3").innerHTML=sky(`<div class="txt"><b class="lite">${esc(t("Wind down for the night"))}</b></div>`,"plain")+
+  `<div class="stack">${readyBtn(false)}
+   ${w.any?`<div class="card"><div class="eve"><b>${esc(t("This week"))}</b><span class="small dim">${esc(t("%d min",w.minutes)+" · "+t("Sessions: %d",w.sessions))}</span></div>
+     <div class="wk">${wd.map((d,i)=>`<i class="${w.lit[i]?"on":""} ${i===w.today?"td":""}">${esc(d)}</i>`).join("")}</div></div>`:""}
+   ${SLEEP.map(x=>`<button class="srow" data-act="sopen" data-id="${x.id}"><span class="ci">${ic(x.icon)}</span>
+     <span class="tx"><b>${esc(t(x.title))}</b><small>${esc(t(x.summary))}</small></span>
+     <span class="mn">${esc(t("%d min",x.minutes))}${ic("R")}</span></button>`).join("")}</div>`;
+}
+function rhythmRow(label,f,v){
+  return `<div class="row2"><span>${esc(t(label))}</span><span class="stepper"><button data-act="rh" data-f="${f}" data-d="-1" aria-label="−">${ic("minus")}</button><b>${esc(t("%d s",v))}</b><button data-act="rh" data-f="${f}" data-d="1" aria-label="+">${ic("plus")}</button></span></div>`;
+}
+function sleepDetail(){
+  const x=SLEEP.find(q=>q.id===sdetail),r=S.rhythm,cyc=Math.max(1,r.i+r.h+r.o);
+  $("p3").innerHTML=`<div class="stack"><button class="back" data-act="sback" style="padding-top:6px">${ic("L")}${esc(t("Sleep"))}</button>
+   <h2 style="font-size:26px">${esc(t(x.title))}</h2>
+   <button class="pbtn" data-act="sstart" style="display:flex;justify-content:center;align-items:center;gap:10px">${ic("play","f")}${esc(t("Start"))}</button>
+   <div><span class="chip">${esc(t("%d min",x.minutes))}</span></div>
+   <p class="dim">${esc(t(x.summary))}</p>
+   ${x.id===MY?`<div class="card">${rhythmRow("Breathe in","i",r.i)}${rhythmRow("Hold","h",r.h)}${rhythmRow("Breathe out","o",r.o)}
+     <p class="small faint" style="margin-top:10px">${esc(t("About %d breaths a minute",Math.max(1,Math.floor(60/cyc))))}</p></div>`:""}
+   <h3 class="sec">${esc(t("Steps"))}</h3>
+   <ol class="steps">${x.steps.map(s=>`<li>${esc(t(s))}</li>`).join("")}</ol></div>`;
+}
+
+/* ---------- sleep: player ---------- */
+let PL=null;
+const DPR=Math.min(2,window.devicePixelRatio||1);
+const elapsedSec=()=>PL.banked+(PL.playing?(performance.now()-PL.t0)/1000:0);
+const clock=s=>{s=Math.floor(Math.max(0,s));return Math.floor(s/60)+":"+pad(s%60)};
+
+function openPlayer(id,auto){
+  const base=SLEEP.find(x=>x.id===id);if(!base)return;
+  const tc=resolve(base);
+  PL={tech:tc,pat:pattern(tc.anim),minutes:tc.minutes,kind:soundFor(tc),stage:"intro",playing:false,t0:0,banked:0,logged:false,
+      synth:null,raf:0,mute:false,menu:false,hap:!!S.haptics&&canVib,lastV:0,ac:accentNow(),wl:null};
+  drawPlayer();
+  if(auto)beginPlayer();
+}
+function drawPlayer(){
+  const p=PL,tc=p.tech;let body="";
+  const top=`<div class="ptop"><button class="pb" data-act="plclose" aria-label="${esc(t("Close"))}">${ic("x")}</button>
+    <span style="display:flex;gap:8px">${p.stage==="playing"?`${p.pat&&canVib?`<button class="pb ${p.hap?"on":""}" data-act="plhap" aria-label="${esc(t("Feel the breath"))}">${ic("hand")}</button>`:""}
+    <button class="pb" data-act="plmenu" aria-label="${esc(t("Sound"))}">${ic("note")}</button>
+    <button class="pb" data-act="plmute" aria-label="${esc(t("Sound"))}">${ic(p.mute?"speakeroff":"speaker")}</button>`:""}</span></div>`;
+  const chips=(list,cur,act,attr)=>list.map(v=>`<button class="pchip ${v[0]===cur?"on":""}" data-act="${act}" data-v="${v[0]}">${v[2]?ic(v[2]):""}${esc(v[1])}</button>`).join("");
+  const kinds=KINDS.map(k=>[k[0],t(k[1]),k[2]]);
+  if(p.stage==="intro"){
+    const durs=[...new Set([3,5,10,tc.minutes])].sort((a,b)=>a-b).map(m=>[m,t("%d min",m)]);
+    body=`<div class="pbody"><span class="ci big">${ic(tc.icon)}</span>
+      <div><h1 style="font-size:30px">${esc(t(tc.title))}</h1><p class="dim" style="margin-top:8px">${esc(t(tc.summary))}</p></div>
+      <div class="plabel">${esc(t("Duration"))}</div><div class="pchips">${chips(durs,p.minutes,"pldur")}</div>
+      <div class="plabel">${esc(t("Sound"))}</div><div class="pchips">${chips(kinds,p.kind,"plkind")}</div>
+      ${p.pat&&canVib?`<button class="pchip ${p.hap?"on":""}" data-act="plhap">${ic(p.hap?"check":"hand")}${esc(t("Feel the breath"))}</button>`:""}
+      <button class="pbtn wide" data-act="plstart" style="display:flex;justify-content:center;align-items:center;gap:10px">${ic("play","f")}${esc(t("Start"))}</button></div>`;
+  }else if(p.stage==="playing"){
+    body=`<div class="pbody"><canvas id="pcv" class="pcv"></canvas>
+      <div class="pcap"><div id="pc1" class="pc1"></div><div id="pc2" class="pc2"></div></div>
+      <div class="pprog"><div class="bar"><i id="pbar" style="width:0"></i></div><div class="ptimes"><span id="pt1">0:00</span><span id="pt2"></span></div></div>
+      <button class="round" data-act="plplay" aria-label="${esc(p.playing?t("Pause"):t("Resume"))}">${ic(p.playing?"pause":"play","f")}</button></div>`;
+  }else{
+    body=`<div class="pbody"><span class="done-moon">${ic("moon")}</span><h1 style="font-size:32px;font-weight:600">${esc(t("Rest well."))}</h1>
+      <button class="pbtn wide" data-act="plclose">${esc(t("Close"))}</button></div>`;
+  }
+  const menu=p.stage==="playing"&&p.menu?`<div class="pmenu">${kinds.map(k=>`<button data-act="plkind" data-v="${k[0]}" class="${k[0]===p.kind?"on":""}">${ic(k[2])}<span>${esc(k[1])}</span>${k[0]===p.kind?ic("check"):""}</button>`).join("")}</div>`:"";
+  layer().innerHTML=`<div class="player" id="pl">${top}${body}${menu}</div>`;
+  if(p.stage==="playing"){
+    const cv=$("pcv");cv.width=cv.clientWidth*DPR;cv.height=cv.clientHeight*DPR;
+    $("pt2").textContent=clock(p.minutes*60);
+    paint(elapsedSec());
+  }
+}
+function wake(on){
+  try{
+    if(on){if(navigator.wakeLock)navigator.wakeLock.request("screen").then(l=>{if(PL)PL.wl=l;else l.release()}).catch(()=>{})}
+    else if(PL&&PL.wl){PL.wl.release();PL.wl=null}
+  }catch(e){}
+}
+function beginPlayer(){
+  const p=PL;S.lastSleep=p.tech.id;save(true);
+  p.stage="playing";p.banked=0;p.t0=performance.now();p.playing=true;p.logged=false;p.mute=false;p.menu=false;p.ac=accentNow();
+  setSound(p.kind,true);wake(true);drawPlayer();loop();
+}
+function loop(){
+  cancelAnimationFrame(PL.raf);
+  const step=()=>{
+    if(!PL||PL.stage!=="playing"||!PL.playing)return;
+    const tm=elapsedSec();
+    if(tm>=PL.minutes*60){finishPlayer();return}
+    paint(tm);
+    if(PL.hap&&PL.pat&&performance.now()-PL.lastV>250){
+      PL.lastV=performance.now();
+      const r=reading(PL.pat,tm);
+      if(r.kind!=="hold")navigator.vibrate(Math.round(6+24*r.fill));
+    }
+    PL.raf=requestAnimationFrame(step);
+  };
+  PL.raf=requestAnimationFrame(step);
+}
+function logPlayer(){
+  const p=PL;if(!p||p.logged||p.stage==="intro")return;
+  p.logged=true;logSleep(p.tech.id,p.stage==="done"?p.minutes*60:elapsedSec());
+}
+function finishPlayer(){
+  const p=PL;p.playing=false;p.stage="done";cancelAnimationFrame(p.raf);logPlayer();
+  if(p.synth){p.synth.fade();p.synth=null}
+  wake(false);drawPlayer();
+}
+function closePlayer(){
+  if(!PL)return;
+  logPlayer();cancelAnimationFrame(PL.raf);
+  if(PL.synth)PL.synth.fade();
+  wake(false);PL=null;closeLayer();render(tab);
+}
+function togglePlay(){
+  const p=PL;
+  if(p.playing){p.banked=elapsedSec();p.playing=false;if(p.synth)p.synth.target=0;cancelAnimationFrame(p.raf)}
+  else{p.t0=performance.now();p.playing=true;if(p.synth)p.synth.target=p.mute?0:.7;loop()}
+  drawPlayer();
+}
+
+/* canvas scenes */
+function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+const dot=(c,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
+const SPOTS=Array.from({length:30},(_,i)=>[.06+((i*.6180339+.08)%1)*.88,.06+((i*.7548777+.15)%1)*.88,2.2+(i%3)*.9]);
+function paint(tm){
+  const p=PL,cv=$("pcv");if(!cv)return;
+  const c=cv.getContext("2d"),W=cv.clientWidth,H=cv.clientHeight,a=p.tech.anim,ac=p.ac,total=p.minutes*60;
+  c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,W,H);
+  let cap1="",cap2="";
+  const rd=p.pat?reading(p.pat,tm):null;
+  if(a.k==="breath"){
+    const cx=W/2,cy=H/2,big=Math.min(W,H)/2*.92,r=big*(.34+.66*rd.fill);
+    c.setLineDash([3,7]);c.strokeStyle="rgba(255,255,255,.14)";c.lineWidth=1.5;c.beginPath();c.arc(cx,cy,big,0,7);c.stroke();c.setLineDash([]);
+    for(let l=1;l<=4;l++){c.fillStyle=rgba(ac,.10/l);dot(c,cx,cy,r*(1+.14*l))}
+    const g=c.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,rgba(ac,.95));g.addColorStop(1,rgba(ac,.35));c.fillStyle=g;dot(c,cx,cy,r);
+  }else if(a.k==="square"){
+    const edge=Math.min(W,H)*.72,left=(W-edge)/2,top=(H-edge)/2;
+    const cs=[[left,top+edge],[left,top],[left+edge,top],[left+edge,top+edge],[left,top+edge]];
+    c.strokeStyle="rgba(255,255,255,.15)";c.lineWidth=3;c.beginPath();rr(c,left,top,edge,edge,22);c.stroke();
+    const beats=tm/Math.max(a.s,.1),whole=Math.floor(beats)%4,part=beats-Math.floor(beats);
+    c.lineCap="round";c.lineWidth=4;
+    for(let i=0;i<whole;i++){c.strokeStyle=rgba(ac,.55);c.beginPath();c.moveTo(cs[i][0],cs[i][1]);c.lineTo(cs[i+1][0],cs[i+1][1]);c.stroke()}
+    const f=cs[whole],to=cs[whole+1],dx=f[0]+(to[0]-f[0])*part,dy=f[1]+(to[1]-f[1])*part;
+    c.strokeStyle=rgba(ac,.9);c.beginPath();c.moveTo(f[0],f[1]);c.lineTo(dx,dy);c.stroke();
+    let g=c.createRadialGradient(dx,dy,0,dx,dy,22);g.addColorStop(0,rgba(ac,.6));g.addColorStop(1,rgba(ac,0));c.fillStyle=g;dot(c,dx,dy,22);
+    c.fillStyle="#fff";dot(c,dx,dy,7);
+    const cx=W/2,cy=H/2,r=edge*.3*(.35+.65*rd.fill);
+    g=c.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,rgba(ac,.85));g.addColorStop(1,rgba(ac,.2));c.fillStyle=g;dot(c,cx,cy,r);
+  }else if(a.k==="waves"){
+    const mx=W*.5,my=H*.2;
+    let g=c.createRadialGradient(mx,my,0,mx,my,100);g.addColorStop(0,rgba(ac,.35));g.addColorStop(1,rgba(ac,0));c.fillStyle=g;dot(c,mx,my,100);
+    c.fillStyle="rgba(255,255,255,.85)";dot(c,mx,my,22);
+    for(let l=0;l<4;l++){
+      const level=H*(.64-.14*rd.fill)+l*15,amp=8+4*l,stretch=46+10*l,speed=.7+.15*l;
+      c.beginPath();c.moveTo(0,H);
+      for(let x=0;x<=W;x+=4)c.lineTo(x,level+amp*Math.sin(x/stretch+tm*speed+l*1.3));
+      c.lineTo(W,H);c.closePath();c.fillStyle=rgba(ac,.10+.07*l);c.fill();
+    }
+  }else if(a.k==="scan"){
+    const bh=H*.96,bw=bh*.5,ox=(W-bw)/2,oy=(H-bh)/2,u=(x,y,w,h)=>[ox+bw*x,oy+bh*y,bw*w,bh*h];
+    const body=new Path2D();
+    const hd=u(.41,.015,.18,.09);body.ellipse(hd[0]+hd[2]/2,hd[1]+hd[3]/2,hd[2]/2,hd[3]/2,0,0,Math.PI*2);
+    for(const [x,y,w,h,r] of [[.34,.16,.32,.37,22],[.20,.17,.11,.34,14],[.69,.17,.11,.34,14],[.35,.55,.14,.43,14],[.51,.55,.14,.43,14]]){
+      const q=u(x,y,w,h),pp=new Path2D(),X=q[0],Y=q[1],Wd=q[2],Ht=q[3],R=Math.min(r,Wd/2,Ht/2);
+      pp.moveTo(X+R,Y);pp.arcTo(X+Wd,Y,X+Wd,Y+Ht,R);pp.arcTo(X+Wd,Y+Ht,X,Y+Ht,R);pp.arcTo(X,Y+Ht,X,Y,R);pp.arcTo(X,Y,X+Wd,Y,R);pp.closePath();body.addPath(pp);
+    }
+    c.fillStyle="rgba(255,255,255,.13)";c.fill(body);
+    const cy=oy+bh*Math.min(1,Math.max(0,tm/total)),reach=bh*.2;
+    c.save();c.clip(body);
+    const g=c.createLinearGradient(0,cy-reach,0,cy+reach);g.addColorStop(0,rgba(ac,0));g.addColorStop(.5,rgba(ac,.95));g.addColorStop(1,rgba(ac,0));
+    c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();
+    const hg=c.createRadialGradient(W/2,cy,0,W/2,cy,120);hg.addColorStop(0,rgba(ac,.18));hg.addColorStop(1,rgba(ac,0));
+    c.save();c.translate(W/2,cy);c.scale(1,.5);c.translate(-W/2,-cy);c.fillStyle=hg;dot(c,W/2,cy,120);c.restore();
+  }else if(a.k==="stars"){
+    const steps=Math.floor(tm/4),lit=steps%30+1,since=tm-steps*4;
+    SPOTS.forEach((s,i)=>{
+      const x=W*s[0],y=H*s[1];
+      if(i>=lit){c.fillStyle="rgba(255,255,255,.18)";dot(c,x,y,1.5);return}
+      const flare=i===lit-1?Math.max(0,1-since/1.8):0,r=s[2]*(1+1.6*flare);
+      const g=c.createRadialGradient(x,y,0,x,y,r*5);g.addColorStop(0,rgba(ac,.35+.3*flare));g.addColorStop(1,rgba(ac,0));
+      c.fillStyle=g;dot(c,x,y,r*5);c.fillStyle="rgba(255,255,255,.95)";dot(c,x,y,r);
+    });
+    cap1=String(lit);cap2=t(p.tech.steps[Math.floor(tm/20)%p.tech.steps.length]);
+  }
+  if(rd){cap1=t(rd.label);cap2=String(rd.left)}
+  else if(a.k==="scan"){const n=p.tech.steps.length;cap1=t(p.tech.steps[Math.min(n-1,Math.floor(Math.min(.999,tm/total)*n))])}
+  const c1=$("pc1"),c2=$("pc2");
+  if(c1){c1.textContent=cap1;c1.classList.toggle("small",a.k==="scan")}
+  if(c2)c2.textContent=cap2;
+  const bar=$("pbar");if(bar)bar.style.width=Math.min(100,tm/total*100)+"%";
+  const t1=$("pt1");if(t1)t1.textContent=clock(tm);
+}
+
+/* ---------- values ---------- */
+let unlocked=false,vdetail=-1,pinBuf="",pinStage="enter",pinFirst="",pinErr="";
+function lockValues(){if(unlocked||vdetail>=0){unlocked=false;vdetail=-1;pinBuf="";if(tab===4)valuesPage()}}
+async function hash(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("daybreak:"+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const c of s)h=(h*33)^c.charCodeAt(0);return"x"+(h>>>0)}}
+function count(i,deeds=S.vals.deeds){return deeds.filter(d=>d.v===i).length}
+function valuesPage(){
+  const el=$("p4");
+  if(!unlocked){
+    const setting=!S.pin;if(setting&&pinStage==="enter")pinStage="set1";
+    const title=pinStage==="set1"?t("Set a passcode"):pinStage==="set2"?t("Repeat the passcode"):t("Enter your passcode");
+    el.innerHTML=sky(`<div class="txt"><small>${esc(t("Your values are private"))}</small><b>${esc(t("Values"))}</b></div>`,"plain")+
+    `<div class="pin"><div class="faint" style="font-size:34px">${ic("lock")}</div><h3 class="sec">${esc(title)}</h3>
+      <div class="dots" id="dots">${[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?"on":""}"></i>`).join("")}</div><div class="err" id="perr">${esc(pinErr)}</div>
+      <div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="key" data-k="${n}">${n}</button>`).join("")}<button class="nop"></button><button data-act="key" data-k="0">0</button><button data-act="key" data-k="del" aria-label="del">⌫</button></div></div>`;
+    return;
+  }
+  if(vdetail>=0){
+    const i=vdetail,ds=S.vals.deeds.filter(d=>d.v===i).sort((a,b)=>b.id-a.id);
+    el.innerHTML=`<div class="stack" style="padding-top:0"><button class="back" data-act="vback">${ic("L")}${esc(t("Values"))}</button>
+     <div class="card" style="display:flex;gap:12px;align-items:center"><div class="vnum">${i+1}</div><div style="min-width:0"><h3 class="sec" style="overflow-wrap:anywhere">${esc(S.vals.values[i])}</h3><p class="small dim">${esc(t("Deeds that confirm it: %d",ds.length))}</p></div></div>
+     <p class="dim small">${esc(t("Write down the good you did for this value."))}</p>
+     <div class="addrow"><input id="deedin" maxlength="160" placeholder="${esc(t("What good did you do?"))}" enterkeyhint="done"><button class="pbtn" data-act="adddeed">${esc(t("Add"))}</button></div>
+     <h3 class="sec">${esc(t("Good deeds"))}</h3>
+     ${ds.map(d=>`<div class="deed"><p>${esc(d.text)}</p><button data-act="deldeed" data-id="${d.id}">${esc(t("Delete"))}</button></div>`).join("")}</div>`;
+    return;
+  }
+  const H=S.vals.history;
+  el.innerHTML=sky(`<div class="txt"><small>${esc(t("Your five life priorities for this chapter."))}</small><b>${esc(t("What matters most"))}</b></div><button class="streak" data-act="lock" style="border:0;color:#fff">${ic("lock")}<span>${esc(t("Lock"))}</span></button>`,"plain")+
+  `<div class="stack">${S.vals.values.map((v,i)=>`<div class="vrow"><div class="vnum">${i+1}</div><textarea rows="1" data-val="${i}" maxlength="120" placeholder="${esc(t("Write a value"))}">${esc(v)}</textarea>
+     <button class="count" data-act="vopen" data-i="${i}" ${v.trim()?"":"disabled"}>${ic("check")}${count(i)}</button></div>`).join("")}
+    <button class="pbtn" style="margin-top:6px" data-act="newch">${esc(t("Start a new chapter"))}</button>
+    ${H.length?`<h3 class="sec" style="margin-top:8px">${esc(t("Previous chapters"))}</h3>`+[...H].reverse().map((c,n)=>`<details><summary>${esc(t("Chapter %d",H.length-n))}</summary><ol>${c.values.map((v,i)=>v.trim()?`<li>${esc(v)}<br><small>${esc(t("Deeds that confirm it: %d",count(i,c.deeds||[])))}</small></li>`:"").join("")}</ol></details>`).join(""):""}</div>`;
+  el.querySelectorAll("textarea").forEach(grow);
+}
+const grow=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
+async function pressKey(k){
+  if(k==="del")pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=k;
+  pinErr="";const dots=$("dots");if(dots)dots.innerHTML=[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?"on":""}"></i>`).join("");$("perr").textContent="";
+  if(pinBuf.length<4)return;
+  const h=await hash(pinBuf),buf=pinBuf;
+  const fail=msg=>{pinBuf="";pinErr=msg;const d=$("dots");d&&d.classList.add("shake");setTimeout(()=>{if(tab===4)valuesPage()},380)};
+  if(pinStage==="set1"){pinFirst=h;pinStage="set2";pinBuf="";valuesPage();return}
+  if(pinStage==="set2"){if(h===pinFirst){S.pin=h;save(true);pinStage="enter";unlocked=true;pinBuf="";valuesPage()}else{pinStage="set1";fail(t("Passcodes do not match"))}return}
+  if(h===S.pin){unlocked=true;pinBuf="";valuesPage()}else fail(t("Wrong passcode"));
+}
+
+/* ---------- overlays ---------- */
+const layer=()=>$("layer");
+function closeLayer(){layer().innerHTML="";}
+function dialog(html){layer().innerHTML=`<div class="ov dlg">${html}</div>`}
+
+let planMonth=null,planKey=null;
+function openPlan(){
+  const n=new Date();planMonth=new Date(n.getFullYear(),n.getMonth(),1);planKey=null;drawPlan();
+}
+function drawPlan(){
+  const n=new Date(),tmr=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),max=new Date(n.getFullYear(),n.getMonth()+2,n.getDate());
+  const y=planMonth.getFullYear(),m=planMonth.getMonth(),dim=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;
+  const wd=[...Array(7)].map((_,i)=>new Intl.DateTimeFormat(loc(),{weekday:"narrow"}).format(new Date(2024,0,1+i)));
+  let cells="";for(let i=0;i<off;i++)cells+=`<div class="cell blank"></div>`;
+  for(let d=1;d<=dim;d++){const dt=new Date(y,m,d),k=dkey(dt),ok=dt>=tmr&&dt<=max;
+    cells+=`<button class="cell ${ok?"":"off"} ${k===planKey?"sel":""} ${ok&&written(k).length?"plan":""}" data-act="plday" data-k="${k}">${d}</button>`}
+  const prevOk=new Date(y,m,0)>=tmr,nextOk=new Date(y,m+1,1)<=max;
+  const g=planKey?goalsOf(planKey):null;
+  layer().innerHTML=`<div class="ov" data-act="ovclose"><div class="sheet"><div class="grab"></div>
+   <div class="titlerow"><h2>${esc(t("Plan ahead"))}</h2><button class="link" data-act="close">${esc(t("Done"))}</button></div>
+   <p class="dim small" style="margin:4px 0 14px">${esc(t("Pick a day up to two months ahead and write its goals."))}</p>
+   <div class="month" style="margin-bottom:10px"><button class="iconbtn" data-act="plm" data-d="-1" ${prevOk?"":"disabled"}>${ic("L")}</button><h2 style="font-size:18px">${esc(new Intl.DateTimeFormat(loc(),{month:"long",year:"numeric"}).format(planMonth))}</h2><button class="iconbtn" data-act="plm" data-d="1" ${nextOk?"":"disabled"}>${ic("R")}</button></div>
+   <div class="grid7" style="margin-bottom:16px">${wd.map(x=>`<div class="wd">${esc(x)}</div>`).join("")}${cells}</div>
+   ${g?`<b>${esc(new Intl.DateTimeFormat(loc(),{weekday:"long",day:"numeric",month:"long"}).format(parseKey(planKey)))}</b><p class="small faint" style="margin:2px 0 10px">${esc(t("Goals you write here will appear on that day."))}</p><div class="stack" style="padding:0;gap:10px">${g.map((x,i)=>`<div class="goal"><label class="field"><input data-goal="${i}" data-p="p" maxlength="140" placeholder="${esc(t("Write a goal"))}" value="${esc(x.t)}"></label></div>`).join("")}</div>`:""}
+  </div></div>`;
+}
+
+/* ---------- first launch ---------- */
+function langScreen(first){
+  layer().innerHTML=`<div class="fs" style="z-index:500"><h1>${first?"Daybreak":esc(t("Language"))}</h1><p class="dim">${esc(first?"Choose your language":t("Choose your language"))}</p>
+   <div class="langs">${LANGS.map(l=>`<button class="langrow" data-act="setlang" data-l="${l[0]}"><span>${l[1]}</span>${S.lang===l[0]?ic("check"):""}</button>`).join("")}</div>${first?"":`<button class="link" data-act="close">${esc(t("Close"))}</button>`}</div>`;
+}
+function nameScreen(){
+  layer().innerHTML=`<div class="fs"><h1>${esc(t("Welcome to Daybreak"))}</h1><p class="dim">${esc(t("What should I call you?"))}</p>
+   <input class="fld" id="nm" maxlength="30" placeholder="${esc(t("Your name"))}" autocomplete="given-name" enterkeyhint="go"><button class="pbtn" data-act="setname">${esc(t("Continue"))}</button></div>`;
+  setTimeout(()=>{const e=$("nm");e&&e.focus()},60);
+}
+function gates(){
+  const hello=S.name?t("Hello, %@!",S.name):t("Hello!");
+  layer().innerHTML=`<div class="gates" id="gt"><div class="h l"></div><div class="h r"></div><div class="dot"></div><div class="cut"></div><div class="hi">${esc(hello)}</div></div>`;
+  const g=$("gt");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.add("show")));
+  setTimeout(()=>g.classList.add("cutting"),1400);
+  setTimeout(()=>g.classList.add("open"),2150);
+  setTimeout(()=>{if(layer().firstChild===g)closeLayer()},3800);
+}
+function boot(){
+  applyPhase();
+  if(!S.lang){langScreen(true);return}
+  if(!S.name.trim()){nameScreen();return}
+  recordVisit();renderAll();go(0);gates();
+}
+
+/* ---------- events ---------- */
+let inT=0;
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-act]");
+  if(!a){return}
+  const act=a.dataset.act;
+  if(act==="ovclose"){if(e.target===a)closeLayer(),go(tab);return}
+  if(act==="tab")go(+a.dataset.i);
+  else if(act==="mark"){const k=keyFor(a.dataset.p),i=+a.dataset.i,g=goalsOf(k)[i];setGoal(k,i,{d:!g.d});if(a.dataset.p==="g"){const row=document.querySelector(`[data-r="g${i}"]`);const on=!g.d;row.classList.toggle("done",on);a.classList.toggle("on",on);a.firstElementChild.innerHTML=on?ic("check"):i+1;refreshHeader()}}
+  else if(act==="plan")openPlan();
+  else if(act==="star"){const k=keyFor(a.dataset.p),i=+a.dataset.i,g=goalsOf(k),make=!g[i].m;g.forEach(x=>x.m=false);if(make)g[i].m=true;S.goals[k]=g;save();
+    document.querySelectorAll('[data-r^="g"]').forEach(r=>{const j=+r.dataset.r.slice(1),on=!!g[j].m;r.classList.toggle("main",on);r.querySelector(".star").classList.toggle("on",on)})}
+  else if(act==="ready")openPlayer(lastTech().id,true);
+  else if(act==="sopen"){sdetail=a.dataset.id;sleepPage();scrollTo(0,0)}
+  else if(act==="sback"){sdetail="";sleepPage();scrollTo(0,0)}
+  else if(act==="sstart")openPlayer(sdetail,false);
+  else if(act==="rh"){const f=a.dataset.f,lim={i:[2,10],h:[0,10],o:[2,12]}[f];S.rhythm[f]=Math.min(lim[1],Math.max(lim[0],S.rhythm[f]+ +a.dataset.d));save();sleepPage()}
+  else if(act==="plclose")closePlayer();
+  else if(act==="pldur"){PL.minutes=+a.dataset.v;drawPlayer()}
+  else if(act==="plkind"){const v=a.dataset.v;PL.kind=v;S.soundPref[PL.tech.id]=v;save();PL.menu=false;if(PL.stage==="playing")setSound(v,PL.playing&&!PL.mute);drawPlayer()}
+  else if(act==="plhap"){PL.hap=!PL.hap;S.haptics=PL.hap;save();drawPlayer()}
+  else if(act==="plstart")beginPlayer();
+  else if(act==="plplay")togglePlay();
+  else if(act==="plmenu"){PL.menu=!PL.menu;drawPlayer()}
+  else if(act==="plmute"){PL.mute=!PL.mute;if(PL.synth)PL.synth.target=PL.mute||!PL.playing?0:.7;drawPlayer()}
+  else if(act==="close"){closeLayer();go(tab)}
+  else if(act==="plm"){planMonth=new Date(planMonth.getFullYear(),planMonth.getMonth()+ +a.dataset.d,1);drawPlan()}
+  else if(act==="plday"){planKey=a.dataset.k;drawPlan()}
+  else if(act==="pm"){pm=new Date(pm.getFullYear(),pm.getMonth()+ +a.dataset.d,1);progressPage()}
+  else if(act==="pday"){psel=a.dataset.k;progressPage()}
+  else if(act==="pic")$("pic").click();
+  else if(act==="rmpic"){S.avatar="";save(true);profilePage()}
+  else if(act==="gender"){S.gender=S.gender===a.dataset.g?"":a.dataset.g;save();profilePage()}
+  else if(act==="langs")langScreen(false);
+  else if(act==="setlang"){S.lang=a.dataset.l;save(true);if(!S.name.trim()){nameScreen();return}closeLayer();renderAll()}
+  else if(act==="setname"){const v=$("nm").value.trim();if(!v)return;S.name=v;save(true);recordVisit();renderAll();go(0);gates()}
+  else if(act==="key")pressKey(a.dataset.k);
+  else if(act==="lock")lockValues();
+  else if(act==="vopen"){vdetail=+a.dataset.i;valuesPage();scrollTo(0,0)}
+  else if(act==="vback"){vdetail=-1;valuesPage()}
+  else if(act==="adddeed"){const inp=$("deedin"),v=inp.value.trim();if(!v)return;S.vals.deeds.push({id:Date.now(),v:vdetail,text:v});save(true);valuesPage()}
+  else if(act==="deldeed"){S.vals.deeds=S.vals.deeds.filter(d=>d.id!==+a.dataset.id);save(true);valuesPage()}
+  else if(act==="newch")dialog(`<div class="box"><h3 class="sec">${esc(t("Start a new chapter"))}</h3><p class="dim small">${esc(t("Your current values and deeds are saved in the history. The counters start again."))}</p><button class="pbtn" data-act="newch-ok">${esc(t("Start a new chapter"))}</button><button data-act="close">${esc(t("Cancel"))}</button></div>`);
+  else if(act==="newch-ok"){const v=S.vals;if(v.values.some(x=>x.trim())||v.deeds.length)v.history.push({values:[...v.values],deeds:[...v.deeds]});v.values=["","","","",""];v.deeds=[];save(true);closeLayer();valuesPage()}
+});
+document.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.dataset.goal!=null){const k=keyFor(el.dataset.p),i=+el.dataset.goal;setGoal(k,i,{t:el.value});
+    if(el.dataset.p==="g"){const row=document.querySelector(`[data-r="g${i}"]`),b=row.querySelector(".mark"),st=row.querySelector(".star"),has=el.value.trim();b.disabled=!has;st.disabled=!has;if(!has){b.classList.remove("on");row.classList.remove("done","main");st.classList.remove("on");b.firstElementChild.textContent=i+1}refreshHeader()}}
+  else if(el.dataset.val!=null){S.vals.values[+el.dataset.val]=el.value;save();grow(el);const b=el.parentElement.querySelector(".count");b.disabled=!el.value.trim()}
+  else if(el.id==="fname"){S.name=el.value;save()}
+  else if(el.id==="fmail"){S.email=el.value;save()}
+});
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.id==="rev"&&el.value){const[h,m]=el.value.split(":").map(Number);S.review=h*60+m;save(true);goalsPage()}
+  else if(el.id==="pic"&&el.files[0]){
+    const f=el.files[0],img=new Image(),u=URL.createObjectURL(f);
+    img.onload=()=>{const c=document.createElement("canvas"),s=256,r=Math.max(s/img.width,s/img.height);c.width=c.height=s;
+      c.getContext("2d").drawImage(img,(s-img.width*r)/2,(s-img.height*r)/2,img.width*r,img.height*r);
+      S.avatar=c.toDataURL("image/jpeg",.82);save(true);URL.revokeObjectURL(u);profilePage()};
+    img.src=u;
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){const el=e.target;if(el.id==="nm"){$("layer").querySelector("[data-act=setname]").click()}else if(el.id==="deedin"){document.querySelector("[data-act=adddeed]").click()}else if(el.tagName==="INPUT"&&el.dataset.goal!=null)el.blur()}
+});
+/* a tap outside a field puts the keyboard away */
+document.addEventListener("pointerdown",e=>{
+  const a=document.activeElement;
+  if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&!e.target.closest("input,textarea,label"))a.blur();
+});
+boot();
+</script>
+
+</body></html>
